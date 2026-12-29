@@ -1,0 +1,37 @@
+══════ Alex 自我介绍测试片 · 参数单 ══════
+
+【第一步：先把网站从"已暂停"恢复】
+Render 控制台 → 你的 tiktok-avatar-studio 服务 → 状态显示 Suspended
+→ 点 Resume / Restart（免费档若本月实例小时用尽，会提示额度；需等重置或升级）
+
+【第二步：在网站设置页填 Key（3 个字段）】
+1. Provider = fal（付费出片，fal-ai/sadtalker）
+2. FAL API Key  格式必须是  key:secret
+   → https://fal.ai/dashboard/keys 创建
+3. TTS（配音）= heygen
+   HeyGen API Key → https://app.heygen.com/settings/api
+   Voice ID（默认即是 Alex 的声音）: V7qG2k3p1s5x9jU0zM6e
+   （注意：Alex 声音是 HeyGen 的，不是 ElevenLabs 的）
+
+【第三步：Alex 虚拟 IP 照片】
+- 已生成的 Alex 头像就在交付文件里：alex_avatar.png
+- 填照片 URL，或直接上传本地 alex_avatar.png
+
+【第四步：粘贴下方 15 秒脚本，时长 15 秒，生成】
+
+──────────────────────────────────────
+【Alex 自我介绍脚本（约 15 秒 / 42 词）】
+Okay so you found my page — I'm Alex, the American guy showing you the real China. Not hotels, not news — street food, night markets, and cities you've never heard of. New video every single day. Follow me, and let's explore China together.
+──────────────────────────────────────
+
+【第五步：生成后逐项验收（判定平台是否"能用"）】
+□ 视频成功生成（无 ProviderError / key 报错）
+□ 画面 1080×1920 竖版
+□ 口型与音频同步（无对不上）
+□ 有片头钩子卡 + 片尾关注卡
+□ 声音清晰，像 Alex（V7qG2k3p1s5x9jU0zM6e）
+□ 时长 ≈ 15 秒
+
+【常见失败对照】
+- FAL key 无效/欠费 → 报错在生成页 ⇒ 检查 key:secret 格式
+- TTS 失败会"无声生成" → 说明 HeyGen key 没配好

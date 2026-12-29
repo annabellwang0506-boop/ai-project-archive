@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>口播工坊 — 粘贴文案，自动生成数字人口播视频</title>
+<meta name="description" content="自助 AI 数字人口播视频生成：粘贴文案、选音色，一分钟自动出竖屏口播视频，按条付费。">
+<style>
+:root{
+  --paper:#F7F4EE; --ink:#1A1C21; --ink2:#5F636B;
+  --red:#E14B33; --yellow:#F5C64A; --line:#E4DFD3;
+  --dark:#14161A; --dark2:#1D2026; --white:#FFFFFF; --ok:#2C8A5B;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+  background:var(--paper);color:var(--ink);line-height:1.7;-webkit-font-smoothing:antialiased}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+h1,h2,h3{line-height:1.3}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px;border-radius:4px}
+
+.top{position:sticky;top:0;z-index:20;background:rgba(247,244,238,.93);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:24px;height:58px}
+.brand{font-weight:900;font-size:18px;display:flex;align-items:center;gap:9px;white-space:nowrap}
+.brand .dot{width:11px;height:11px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px rgba(225,75,51,.16)}
+.brand-sub{font-size:10px;font-weight:600;color:var(--ink2);letter-spacing:.22em}
+.top nav{margin-left:auto;display:flex;gap:20px;font-size:14.5px;color:var(--ink2)}
+.top nav a{text-decoration:none}
+.top nav a:hover{color:var(--ink)}
+@media(max-width:720px){.top nav{display:none}}
+
+.hero{padding:44px 0 8px;text-align:left}
+.hero h1{font-size:clamp(28px,4.6vw,44px);font-weight:900}
+.hero h1 em{font-style:normal;background:linear-gradient(transparent 58%,var(--yellow) 58%,var(--yellow) 92%,transparent 92%);padding:0 .06em}
+.hero p{margin-top:10px;color:var(--ink2);font-size:16px;max-width:44em}
+
+/* ---------- studio ---------- */
+.studio{display:grid;grid-template-columns:1.08fr .92fr;gap:20px;margin:26px 0 8px}
+@media(max-width:880px){.studio{grid-template-columns:1fr}}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px}
+.panel h2{font-size:16px;font-weight:800;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.avatar-row{display:flex;align-items:center;gap:10px;background:var(--paper);border:1px solid var(--line);
+  border-radius:10px;padding:8px 12px;margin-bottom:16px;font-size:13.5px}
+.avatar-row img{width:34px;height:34px;border-radius:50%;object-fit:cover;object-position:50% 15%}
+.avatar-row .st{margin-left:auto;color:var(--ok);font-weight:700;font-size:12.5px;display:flex;align-items:center;gap:5px}
+.avatar-row .st::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok)}
+label.lab{display:block;font-size:13px;font-weight:700;color:var(--ink2);letter-spacing:.06em;margin:14px 0 7px}
+textarea{width:100%;min-height:168px;resize:vertical;border:1.5px solid var(--line);border-radius:10px;
+  padding:12px 14px;font:inherit;font-size:15px;background:var(--paper)}
+textarea:focus{outline:none;border-color:var(--ink)}
+.rowmeta{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:12.5px;color:var(--ink2)}
+.rowmeta button{border:none;background:none;color:var(--red);font-weight:700;font-size:12.5px;cursor:pointer}
+.voices{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+@media(max-width:560px){.voices{grid-template-columns:repeat(3,1fr)}}
+.voices input{position:absolute;opacity:0}
+.voices label{display:block;text-align:center;border:1.5px solid var(--line);border-radius:10px;
+  padding:9px 4px;font-size:12.5px;cursor:pointer;background:#fff}
+.voices label b{display:block;font-size:14px}
+.voices input:checked+label{border-color:var(--ink);background:var(--ink);color:#fff}
+.raterow{display:flex;align-items:center;gap:12px}
+.raterow input[type=range]{flex:1;accent-color:var(--red)}
+.raterow .rv{min-width:52px;text-align:right;font-weight:800}
+.btns{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;cursor:pointer;
+  font-weight:800;font-size:15px;padding:13px 22px;border-radius:10px;text-decoration:none;transition:transform .12s ease,box-shadow .12s ease}
+.btn:active{transform:translateY(1px)}
+.btn.red{background:var(--red);color:#fff;flex:1.2}
+.btn.red:hover{box-shadow:0 10px 22px rgba(225,75,51,.28)}
+.btn.dark{background:var(--ink);color:#fff;flex:1}
+.btn.dark:disabled{background:#B9B4A8;cursor:not-allowed;box-shadow:none}
+.btn.sm{padding:8px 14px;font-size:13px;border-radius:8px}
+.unlock{display:flex;gap:8px;align-items:center;margin-top:16px;flex-wrap:wrap;
+  border-top:1px dashed var(--line);padding-top:14px;font-size:13px;color:var(--ink2)}
+.unlock input{flex:1;min-width:170px;border:1.5px solid var(--line);border-radius:8px;padding:9px 12px;
+  font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;text-transform:uppercase;letter-spacing:.06em;background:var(--paper)}
+.unlock input:focus{outline:none;border-color:var(--ink)}
+.unlock .state{font-size:12.5px;font-weight:800}
+.unlock .state.ok{color:var(--ok)} .unlock .state.bad{color:var(--red)}
+.formnote{margin-top:14px;font-size:12.5px;color:var(--ink2)}
+.formnote b{color:var(--ink)}
+
+/* result panel */
+.result .idle{color:var(--ink2);font-size:14.5px}
+.result .idle ol{margin:12px 0 0 18px;display:grid;gap:8px}
+.big-progress{padding:26px 0 8px;text-align:center}
+.bar-track{height:10px;border-radius:999px;background:var(--paper);border:1px solid var(--line);overflow:hidden;margin:16px 0 10px}
+.bar-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--red),#F08A4B);border-radius:999px;transition:width .8s ease}
+.stage{font-weight:800;font-size:15px}
+.tip{font-size:12.5px;color:var(--ink2);margin-top:4px}
+.spinner{width:44px;height:44px;margin:0 auto 4px;border-radius:50%;border:4px solid var(--line);
+  border-top-color:var(--red);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+video{width:100%;border-radius:12px;background:#000;display:block}
+.res-actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.res-actions .btn{text-decoration:none}
+.done-note{margin-top:10px;font-size:12.5px;color:var(--ink2)}
+.err{background:#FDF1EE;border:1px solid #F0C4BA;color:#8A2D1C;border-radius:10px;padding:14px 16px;font-size:14px;margin-top:10px}
+
+/* ---------- sections ---------- */
+.sec{padding:56px 0 8px}
+.sec h2{font-size:clamp(22px,3.4vw,30px);font-weight:900;margin-bottom:8px}
+.sec .sub{color:var(--ink2);margin-bottom:30px;font-size:15px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media(max-width:880px){.cards{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px;position:relative;display:flex;flex-direction:column}
+.card.hot{border:2px solid var(--ink);box-shadow:0 14px 34px rgba(20,22,26,.10)}
+.hot-tag{position:absolute;top:-12px;left:22px;background:var(--ink);color:#fff;font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px}
+.tier{font-size:13px;font-weight:700;letter-spacing:.14em;color:var(--ink2)}
+.price{font-size:34px;font-weight:900;margin:6px 0 0}
+.price small{font-size:14px;font-weight:600;color:var(--ink2)}
+.spec{list-style:none;margin:14px 0;display:grid;gap:8px;font-size:14px;color:var(--ink2)}
+.spec li::before{content:"—";color:var(--red);font-weight:900;margin-right:8px}
+.faq{max-width:780px}
+details{border-bottom:1px solid var(--line);padding:15px 2px}
+summary{cursor:pointer;font-weight:700;font-size:15.5px;list-style:none;display:flex;gap:12px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";color:var(--red);font-weight:900;font-size:19px;width:18px}
+details[open] summary::before{content:"−"}
+details p{margin:10px 0 2px 30px;color:var(--ink2);font-size:14.5px}
+footer{margin-top:56px;background:var(--dark);color:rgba(255,255,255,.6);font-size:12.5px;padding:26px 0}
+footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+@media(prefers-reduced-motion:reduce){.spinner{animation:none}}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap bar">
+  <div class="brand"><span class="dot"></span>口播工坊<span class="brand-sub mono">STUDIO·自助版</span></div>
+  <nav><a href="#price">价格</a><a href="#faq">常见问题</a></nav>
+</div></header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>粘贴文案，<em>一分钟</em>拿到数字人口播视频。</h1>
+    <p>自助生成，全程无人工：输入文案 → 选音色 → 系统自动配音、上字幕、渲染竖屏成片。先免费试一条预览，满意再买高清。</p>
+  </section>
+
+  <section class="studio">
+    <div class="panel">
+      <h2>① 生成设置</h2>
+      <div class="avatar-row">
+        <img src="/static/avatar.jpg" alt="数字人形象">
+        <span>当前形象：<b>AI 主播 · 晓晓</b>（更多形象制作中）</span>
+        <span class="st">在线</span>
+      </div>
+      <label class="lab" for="script">口播文案</label>
+      <textarea id="script" maxlength="600" placeholder="把要口播的内容粘贴到这里…&#10;例如：还在为拍视频发愁吗？不会出镜、普通话不标准？现在把这些全部交给AI数字人……"></textarea>
+      <div class="rowmeta"><span><b id="cnt">0</b> / 600 字</span><button id="sample" type="button">填入示例文案</button></div>
+
+      <label class="lab">音色</label>
+      <div class="voices" id="voices"></div>
+
+      <label class="lab" for="rate">语速</label>
+      <div class="raterow">
+        <input type="range" id="rate" min="-10" max="20" step="2" value="6">
+        <span class="rv mono" id="ratev">+6%</span>
+      </div>
+
+      <div class="btns">
+        <button class="btn dark" id="btnTrial" type="button">免费生成预览 · 480P</button>
+        <button class="btn red" id="btnHd" type="button">生成高清 · 1080P</button>
+      </div>
+
+      <div class="unlock">
+        <span>卡密</span>
+        <input id="code" placeholder="KB-XXXX-XXXX（闲鱼/发卡平台购买后自动发货）">
+        <button class="btn sm dark" id="btnVerify" type="button">验证</button>
+        <span class="state" id="codeState"></span>
+      </div>
+      <p class="formnote">免费预览每个浏览器限 1 次（480P·带预览水印）；<b>高清无预览水印</b>需卡密，每张卡密可生成 1 条或 5 条（按购买档位）。所有成片均按规范带「AI生成」标识。</p>
+    </div>
+
+    <div class="panel result" id="result">
+      <h2>② 生成结果</h2>
+      <div class="idle" id="resBody">
+        <ol>
+          <li>左侧粘贴文案，选好音色和语速</li>
+          <li>点「免费生成预览」先看效果（每浏览器 1 次）</li>
+          <li>满意后输入卡密，生成 1080P 高清成片</li>
+          <li>视频直接在下方播放，点按钮下载（附带字幕文件）</li>
+        </ol>
+        <p style="margin-top:12px">30 秒文案约 1 分钟出片，生成中请勿关闭页面。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="price">
+    <h2>价格：按条付费，不绕弯</h2>
+    <p class="sub">购买后在闲鱼/发卡平台拿到卡密，回到本页输入即可生成。</p>
+    <div class="cards">
+      <div class="card">
+        <div class="tier">免费预览</div>
+        <div class="price">¥0</div>
+        <ul class="spec"><li>480P · 120 字以内</li><li>带预览水印</li><li>每浏览器限 1 次</li><li>用于确认音色与效果</li></ul>
+      </div>
+      <div class="card hot">
+        <span class="hot-tag">最多人选</span>
+        <div class="tier">单条高清卡密</div>
+        <div class="price">¥9.9<small> /条</small></div>
+        <ul class="spec"><li>1080P 竖屏 · 600 字以内</li><li>无预览水印</li><li>含 SRT 字幕文件</li><li>生成失败自动退次</li></ul>
+      </div>
+      <div class="card">
+        <div class="tier">5 条装卡密</div>
+        <div class="price">¥39.9<small> /5条</small></div>
+        <ul class="spec"><li>同高清规格 ×5</li><li>有效期 30 天</li><li>适合批量做号</li><li>生成失败自动退次</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec faq" id="faq">
+    <h2>常见问题</h2>
+    <details><summary>生成的视频可以商用吗？</summary><p>可以用于自己的账号运营与店铺宣传。成片带「AI生成」标识，符合《人工智能生成合成内容标识办法》；请勿用于冒充真人、虚假宣传。</p></details>
+    <details><summary>卡密用了一次还能用吗？</summary><p>单条卡密生成 1 次后作废；5 条装卡密按次数扣减，剩余次数会显示在验证结果里。生成失败（服务器原因）次数自动退回。</p></details>
+    <details><summary>能用自己的形象和声音吗？</summary><p>当前版本提供平台数字人形象与标准音色。真人形象/声音克隆需本人书面授权，正在内测，可联系客服登记。</p></details>
+    <details><summary>文案多长合适？</summary><p>高清版最多 600 字（约 2 分钟口播）。建议 100–200 字一条，完播率更高。</p></details>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  <span>口播工坊 · AI 数字人口播视频自助生成</span>
+  <span>所有成片含 AI 生成显式标识与元数据隐式标识 · 请遵守各平台发布规则</span>
+</div></footer>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var VOICES=[
+    ["zh-CN-XiaoxiaoNeural","晓晓","女·温暖"],
+    ["zh-CN-XiaoyiNeural","晓伊","女·活力"],
+    ["zh-CN-YunxiNeural","云希","男·清亮"],
+    ["zh-CN-YunjianNeural","云健","男·磁性"],
+    ["zh-CN-YunyangNeural","云扬","男·新闻"]
+  ];
+  var SAMPLE="还在为拍口播视频发愁吗？不会出镜，普通话不标准，一条视频拍十遍。现在，把这些全部交给AI数字人。你只需要发来一段文案，三十秒到一分钟的竖屏视频，当天交付。主播级音色，自动字幕，直接就能发抖音和视频号。商家促销，知识分享，产品讲解，全都支持。首单九块九，不满意免费重做一次。";
+  var box=$("voices"),voiceVal=VOICES[0][0];
+  VOICES.forEach(function(v,i){
+    var inp=document.createElement("input");inp.type="radio";inp.name="voice";inp.value=v[0];inp.id="v"+i;if(i===0)inp.checked=true;
+    var lab=document.createElement("label");lab.htmlFor="v"+i;lab.innerHTML="<b>"+v[1]+"</b>"+v[2];
+    box.appendChild(inp);box.appendChild(lab);
+    inp.addEventListener("change",function(){voiceVal=inp.value});
+  });
+  $("sample").addEventListener("click",function(){$("script").value=SAMPLE;cnt()});
+  function cnt(){var n=$("script").value.replace(/\s/g,"").length;$("cnt").textContent=n;
+    var hd=$("btnHd");if(n>600){$("cnt").style.color="var(--red)"}else{$("cnt").style.color=""}}
+  $("script").addEventListener("input",cnt);
+  var rateEl=$("rate");
+  function rateStr(){var v=parseInt(rateEl.value,10);return (v>=0?"+":"")+v+"%"}
+  rateEl.addEventListener("input",function(){$("ratev").textContent=rateStr()});
+
+  var resBody=$("resBody"),busy=false,pollTimer=null;
+  function idle(){} // initial static content
+  function showBusy(){
+    resBody.innerHTML='<div class="big-progress"><div class="spinner"></div>'+
+      '<div class="stage" id="stage">排队中…</div><div class="tip" id="tip">30 秒文案约 1 分钟出片</div>'+
+      '<div class="bar-track"><div class="bar-fill" id="barfill"></div></div></div>';
+  }
+  function showDone(j){
+    var s=j.seconds?"（用时 "+j.seconds+" 秒）":"";
+    resBody.innerHTML='<video src="'+j.video_url+'" controls playsinline></video>'+
+      '<div class="res-actions"><a class="btn red sm" href="'+j.video_url+'" download>下载视频</a>'+
+      '<a class="btn dark sm" href="'+j.srt_url+'" download>下载字幕 SRT</a></div>'+
+      '<div class="done-note">1080P 成片已就绪 '+s+'。可右键视频另存；字幕文件供剪辑软件使用。</div>';
+  }
+  function showError(msg){resBody.innerHTML='<div class="err"><b>出错了：</b>'+msg+'</div>'}
+  function poll(jid){
+    pollTimer=setInterval(function(){
+      fetch("/api/job/"+jid).then(function(r){return r.json()}).then(function(j){
+        if(j.status==="running"||j.status==="queued"){
+          $("stage").textContent=j.stage||"处理中…";
+          $("barfill").style.width=Math.max(j.progress,8)+"%";
+        }else if(j.status==="done"){
+          clearInterval(pollTimer);busy=false;$("barfill").style.width="100%";showDone(j);
+        }else{clearInterval(pollTimer);busy=false;showError(j.error||"未知错误，请重试或联系客服")}
+      }).catch(function(){});
+    },1800);
+  }
+  function start(body,endpoint){
+    if(busy)return;
+    busy=true;showBusy();
+    fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
+      .then(function(r){return r.json().then(function(d){return {ok:r.ok,d:d}})})
+      .then(function(x){
+        if(!x.ok){busy=false;showError(x.d.detail||JSON.stringify(x.d));return}
+        poll(x.d.job_id);
+        if(x.d.uses_left!==undefined){$("codeState").textContent="已受理 · 该卡密剩余 "+x.d.uses_left+" 次";
+          $("codeState").className="state ok"}
+      })
+      .catch(function(e){busy=false;showError("网络异常，请重试")});
+  }
+  $("btnTrial").addEventListener("click",function(){
+    var s=$("script").value.replace(/\s/g,"");
+    if(s.length<10){showError("文案至少 10 个字");return}
+    if(s.length>120){showError("免费预览限 120 字以内（当前 "+s.length+" 字）。长文案请用卡密生成高清。");return}
+    start({script:$("script").value,voice:voiceVal,rate:rateStr()},"/api/trial");
+  });
+  $("btnHd").addEventListener("click",function(){
+    var s=$("script").value.replace(/\s/g,"");
+    var code=$("code").value.trim();
+    if(s.length<10){showError("文案至少 10 个字");return}
+    if(!code){showError("生成高清需要卡密：在下方输入后重试");return}
+    start({script:$("script").value,voice:voiceVal,rate:rateStr(),code:code},"/api/generate");
+  });
+  $("btnVerify").addEventListener("click",function(){
+    var code=$("code").value.trim(),st=$("codeState");
+    if(!code){st.textContent="请输入卡密";st.className="state bad";return}
+    fetch("/api/verify-code",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({code:code})}).then(function(r){return r.json()}).then(function(d){
+      if(d.valid){st.textContent="有效 · 剩余 "+d.uses_left+" 次";st.className="state ok"}
+      else{st.textContent="无效或已用完";st.className="state bad"}
+    });
+  });
+  cnt();
+})();
+</script>
+</body>
+</html>

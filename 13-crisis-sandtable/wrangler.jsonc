@@ -1,0 +1,11 @@
+// 重构占位版：原文件未能从会话存档提取，以下为按 D1 + Worker 标准结构的重建，
+// 部署前请核对绑定名称（README「状态」已标注）。
+{
+  "name": "crisis-sandtable",
+  "main": "site-worker.js",
+  "compatibility_date": "2026-01-01",
+  "d1_databases": [
+    { "binding": "DB", "database_name": "crisis", "database_id": "<填你的 D1 id>" }
+  ],
+  "assets": { "directory": "site" }
+}

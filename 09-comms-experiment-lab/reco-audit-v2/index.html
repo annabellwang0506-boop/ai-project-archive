@@ -1,0 +1,2362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reco Audit — where the recommendation drops you</title>
+<meta name="description" content="A four-stage diagnostic for brands that AI shopping assistants do not recommend. Runs in your browser. No API keys, no server, no data leaves the page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chivo:wght@400;700;900&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#E9ECE7;
+  --paper-2:#F3F5F1;
+  --card:#FDFDFB;
+  --ink:#131A17;
+  --ink-soft:#3D4843;
+  --mute:#77817B;
+  --line:#C9D0C8;
+  --line-soft:#DDE2DB;
+  --signal:#C13A15;
+  --signal-soft:#F7E4DD;
+  --pass:#1D5B44;
+  --pass-soft:#DFEBE4;
+  --amber:#9A6A12;
+  --amber-soft:#F5EAD3;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:"Instrument Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --display:"Chivo","Helvetica Neue",Arial,sans-serif;
+  --shadow:0 1px 0 rgba(19,26,23,.06), 0 12px 28px -22px rgba(19,26,23,.45);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:15px;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+  background-image:linear-gradient(var(--line-soft) 1px,transparent 1px),linear-gradient(90deg,var(--line-soft) 1px,transparent 1px);
+  background-size:64px 64px;
+  background-position:-1px -1px;
+}
+@media (max-width:900px){body{background-image:none}}
+h1,h2,h3,h4{font-family:var(--display);margin:0;line-height:1.08;letter-spacing:-.02em}
+p{margin:0}
+a{color:inherit}
+button{font-family:inherit;font-size:inherit;cursor:pointer}
+input,textarea,select{font-family:inherit;font-size:inherit;color:inherit}
+
+/* ---------- shell ---------- */
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+
+.topbar{
+  border-bottom:1px solid var(--line);
+  background:rgba(233,236,231,.86);
+  backdrop-filter:blur(8px);
+  position:sticky;top:0;z-index:40;
+}
+.topbar .wrap{display:flex;align-items:center;gap:14px;height:58px}
+@media (max-width:560px){.mark span{display:none}.topnav .split{display:none}.topnav button{padding:6px 6px;font-size:9.5px}}
+.mark{display:flex;align-items:baseline;gap:9px;text-decoration:none;flex:none}
+.mark b{font-family:var(--display);font-weight:900;font-size:16px;letter-spacing:-.03em;text-transform:uppercase}
+.mark span{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.topnav{display:flex;gap:2px;margin-left:auto;align-items:center}
+.topnav button{
+  background:none;border:1px solid transparent;padding:6px 9px;white-space:nowrap;
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--ink-soft);border-radius:2px;
+}
+.topnav button:hover{border-color:var(--line);color:var(--ink)}
+.topnav .split{width:1px;height:18px;background:var(--line);margin:0 8px}
+
+/* ---------- hero ---------- */
+.hero{padding:46px 0 30px;border-bottom:1px solid var(--line)}
+.hero-grid{display:grid;grid-template-columns:1.35fr .85fr;gap:44px;align-items:end}
+.eyebrow{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--signal);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.eyebrow::before{content:"";width:22px;height:1px;background:var(--signal)}
+.hero h1{font-size:clamp(29px,4.2vw,50px);font-weight:900;letter-spacing:-.035em;text-wrap:balance;max-width:19ch}
+.hero h1 em{font-style:normal;color:var(--signal);position:relative;white-space:nowrap}
+.hero p.lede{margin-top:16px;max-width:52ch;color:var(--ink-soft);font-size:16px}
+.hero-spec{border-left:1px solid var(--line);padding-left:24px;display:grid;gap:12px}
+.spec-row{display:flex;justify-content:space-between;gap:12px;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;border-bottom:1px dotted var(--line);padding-bottom:8px}
+.spec-row b{font-weight:600;color:var(--ink)}
+.spec-row span{color:var(--mute)}
+
+/* ---------- layout ---------- */
+body[data-step="2"] .hero,body[data-step="3"] .hero,body[data-step="4"] .hero,body[data-step="5"] .hero{display:none}
+.shell{display:grid;grid-template-columns:224px 1fr;gap:36px;padding:34px 0 90px;align-items:start}
+@media (max-width:940px){
+  .shell{grid-template-columns:1fr;gap:22px}
+  .rail{position:static;margin-bottom:4px}
+  .rail-title,.rail-gauge,.steps::before{display:none}
+  .steps{display:flex;flex-wrap:wrap;gap:6px}
+  .step{width:calc(50% - 3px);flex:0 0 calc(50% - 3px);padding:7px 9px 7px 7px;border:1px solid var(--line);border-radius:2px;background:var(--card);gap:7px}
+  .step-sub{display:none}
+  .step-label{font-size:12px;padding-top:2px;white-space:nowrap}
+  .step-num{width:18px;height:18px;font-size:9px}
+  .step.active{border-color:var(--ink)}
+  .hero-grid{grid-template-columns:1fr;gap:26px}
+  .hero-spec{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:18px}
+}
+
+/* ---------- rail ---------- */
+.rail{position:sticky;top:82px}
+.rail-title{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);margin-bottom:12px}
+.steps{list-style:none;margin:0;padding:0;position:relative}
+.steps::before{content:"";position:absolute;left:11px;top:12px;bottom:12px;width:1px;background:var(--line)}
+.step{position:relative;display:flex;gap:12px;padding:9px 0;align-items:flex-start;cursor:pointer;background:none;border:0;text-align:left;width:100%}
+.step-num{
+  position:relative;z-index:1;flex:none;width:23px;height:23px;border:1px solid var(--line);
+  background:var(--paper);display:grid;place-items:center;
+  font-family:var(--mono);font-size:10px;color:var(--mute);border-radius:50%;
+  transition:.18s;
+}
+.step-label{font-size:13.5px;color:var(--ink-soft);padding-top:1px}
+.step-sub{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mute);margin-top:2px}
+.step:hover .step-num{border-color:var(--ink-soft);color:var(--ink)}
+.step.active .step-num{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.step.active .step-label{color:var(--ink);font-weight:500}
+.step.done .step-num{background:var(--pass-soft);border-color:var(--pass);color:var(--pass)}
+.step.done .step-num::after{content:"";position:absolute;inset:0;margin:auto;width:6px;height:3px;border-left:1.5px solid var(--pass);border-bottom:1.5px solid var(--pass);transform:rotate(-45deg) translate(1px,-1px)}
+.step.done .step-num em{display:none}
+.step-num em{font-style:normal}
+
+/* funnel mini in rail */
+.rail-gauge{margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
+.gauge-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;margin-bottom:7px}
+.gauge-name{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.gauge-val{font-family:var(--mono);font-size:10px;color:var(--mute)}
+.gauge-bar{height:3px;background:var(--line-soft);grid-column:1/-1;margin-top:-3px;position:relative;overflow:hidden}
+.gauge-bar i{position:absolute;left:0;top:0;bottom:0;background:var(--ink);display:block;transition:width .5s cubic-bezier(.2,.7,.3,1)}
+.gauge-row.fail .gauge-name,.gauge-row.fail .gauge-val{color:var(--signal)}
+.gauge-row.fail .gauge-bar i{background:var(--signal)}
+.gauge-row.ok .gauge-bar i{background:var(--pass)}
+
+/* ---------- panels ---------- */
+.panel{display:none;animation:rise .28s ease both}
+.panel.on{display:block}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.panel.on{animation:none}* {transition:none!important}}
+
+.panel-head{display:flex;align-items:baseline;gap:14px;margin-bottom:6px}
+.panel-head h2{font-size:26px;font-weight:700;letter-spacing:-.03em}
+.panel-head .tag{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);border:1px solid var(--line);padding:3px 7px;border-radius:2px}
+.panel-desc{color:var(--ink-soft);max-width:66ch;margin-bottom:22px}
+
+.card{background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:2px}
+.card-pad{padding:22px}
+.card + .card{margin-top:14px}
+
+/* form */
+.field{margin-bottom:16px}
+.field label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+.field .hint{font-size:12px;color:var(--mute);margin-top:5px;text-transform:none;letter-spacing:0;font-family:var(--sans)}
+.in{
+  width:100%;padding:10px 12px;background:var(--paper-2);border:1px solid var(--line);
+  border-radius:2px;outline:none;transition:.15s;
+}
+.in:focus{border-color:var(--ink);background:#fff;box-shadow:0 0 0 3px rgba(19,26,23,.07)}
+textarea.in{resize:vertical;min-height:78px;line-height:1.5;font-size:13.5px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:640px){.grid-2{grid-template-columns:1fr}}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;background:var(--paper-2);
+  border:1px solid var(--line);border-radius:2px;padding:3px 6px 3px 9px;
+  font-family:var(--mono);font-size:11px;
+}
+.chip button{background:none;border:0;color:var(--mute);padding:0 2px;line-height:1;font-size:13px}
+.chip button:hover{color:var(--signal)}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:10px 18px;border:1px solid var(--ink);background:var(--ink);color:var(--paper);
+  border-radius:2px;font-weight:500;font-size:13.5px;letter-spacing:.01em;transition:.15s;
+}
+.btn:hover{background:#000;transform:translateY(-1px)}
+.btn:active{transform:none}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+a.btn{text-decoration:none}
+a.btn:link,a.btn:visited,a.btn:hover,a.btn:active{color:var(--paper)}
+a.btn.ghost:link,a.btn.ghost:visited{color:var(--ink)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{background:var(--card);border-color:var(--ink)}
+.btn.signal{background:var(--signal);border-color:var(--signal)}
+.btn.signal:hover{background:#a32f0f}
+.btn.sm{padding:6px 11px;font-size:12px}
+.btn-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+.spacer{flex:1}
+
+/* prompt list */
+.plist{border-top:1px solid var(--line)}
+.pitem{display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line-soft)}
+.pitem .idx{font-family:var(--mono);font-size:10px;color:var(--mute);padding-top:4px}
+.pitem .txt{font-size:14px;line-height:1.45}
+.badge{
+  display:inline-block;font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;
+  padding:2px 5px;border-radius:2px;margin-top:6px;background:var(--paper-2);color:var(--mute);border:1px solid var(--line-soft);
+}
+.badge.b1{background:#E6EDEA;color:#2C5C4B;border-color:#CBE0D6}
+.badge.b2{background:#EDEAE1;color:#6B5A2A;border-color:#DED6C0}
+.badge.b3{background:#E7E9EF;color:#3A4A6B;border-color:#CFD6E3}
+.badge.b4{background:#F2E7E2;color:#8A4526;border-color:#E4CEC4}
+.pacts{display:flex;gap:4px;padding-top:2px}
+.icon-btn{
+  background:none;border:1px solid var(--line-soft);border-radius:2px;padding:4px 7px;
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);
+  transition:.15s;white-space:nowrap;
+}
+.icon-btn:hover{border-color:var(--ink);color:var(--ink);background:#fff}
+.icon-btn.ok{color:var(--pass);border-color:var(--pass)}
+
+/* capture */
+.cap{border-bottom:1px solid var(--line-soft);padding:14px 0}
+.cap-head{display:flex;align-items:baseline;gap:10px;margin-bottom:7px}
+.cap-head .q{font-size:13.5px;font-weight:500;flex:1;line-height:1.4}
+.cap textarea{min-height:64px;font-size:12.5px;font-family:var(--mono);line-height:1.5}
+.cap.filled textarea{border-color:var(--pass);background:#FBFDFB}
+.cap-meta{display:flex;gap:8px;align-items:center;margin-top:5px;font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--line);display:inline-block}
+.dot.on{background:var(--pass)}
+
+/* progress bar */
+.prog{height:3px;background:var(--line-soft);position:relative;overflow:hidden;margin:14px 0 4px}
+.prog i{position:absolute;inset:0 auto 0 0;background:var(--ink);transition:width .3s}
+.prog-txt{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);display:flex;justify-content:space-between}
+
+/* ---------- report ---------- */
+.receipt{
+  background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);
+  position:relative;overflow:hidden;
+}
+.receipt::before{
+  content:"";position:absolute;top:0;left:0;right:0;height:9px;
+  background:radial-gradient(circle at 5px 0, transparent 4.6px, var(--card) 5px);
+  background-size:10px 10px;background-repeat:repeat-x;
+}
+.r-head{padding:28px 26px 20px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:18px;align-items:start}
+.r-head .who{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-bottom:8px}
+.r-head h3{font-size:30px;font-weight:900;letter-spacing:-.035em;line-height:1.02}
+.r-head .dom{font-family:var(--mono);font-size:11.5px;color:var(--mute);margin-top:6px}
+.verdict{
+  border:2px solid var(--signal);color:var(--signal);padding:8px 12px;
+  font-family:var(--display);font-weight:900;font-size:13px;letter-spacing:.06em;text-transform:uppercase;
+  transform:rotate(-3.2deg);text-align:center;line-height:1.15;white-space:nowrap;
+  box-shadow:inset 0 0 0 1px rgba(193,58,21,.25);
+}
+.verdict.ok{border-color:var(--pass);color:var(--pass);box-shadow:inset 0 0 0 1px rgba(29,91,68,.25)}
+.verdict small{display:block;font-family:var(--mono);font-size:8px;letter-spacing:.14em;font-weight:400;margin-top:3px;opacity:.8}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}
+@media (max-width:720px){.stats{grid-template-columns:1fr 1fr}}
+.stat{padding:16px 18px;border-right:1px solid var(--line-soft)}
+.stat:last-child{border-right:0}
+.stat .k{font-family:var(--mono);font-size:9px;letter-spacing:.13em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+.stat .v{font-family:var(--display);font-size:27px;font-weight:700;letter-spacing:-.03em;line-height:1}
+.stat .v small{font-size:13px;font-weight:400;color:var(--mute);letter-spacing:0;margin-left:2px}
+.stat .n{font-size:11.5px;color:var(--mute);margin-top:4px}
+
+.funnel{padding:22px 26px;border-bottom:1px solid var(--line)}
+.sec-label{font-family:var(--mono);font-size:9.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--mute);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.sec-label::after{content:"";height:1px;background:var(--line-soft);flex:1}
+.fstage{display:grid;grid-template-columns:84px minmax(0,1fr) minmax(220px,.95fr);gap:16px;align-items:center;padding:11px 0;border-bottom:1px dotted var(--line)}
+.fmeta{display:grid;grid-template-columns:1fr 42px 50px;gap:11px;align-items:center}
+.fstage:last-child{border-bottom:0}
+.fstage .fn{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.fstage .fl{font-size:13.5px}
+.fbar{height:8px;background:var(--paper-2);border:1px solid var(--line-soft);position:relative;overflow:hidden}
+.fbar i{position:absolute;inset:0 auto 0 0;background:var(--ink);transition:width .6s cubic-bezier(.2,.7,.3,1)}
+.fstage.fail .fbar i{background:var(--signal)}
+.fstage.pass .fbar i{background:var(--pass)}
+.fstage .fp{font-family:var(--mono);font-size:12px;text-align:right}
+.fstage.fail .fp{color:var(--signal)}
+.fstatus{font-family:var(--mono);font-size:9px;letter-spacing:.08em;text-transform:uppercase;text-align:right}
+.fstatus.pass{color:var(--pass)}
+.fstatus.fail{color:var(--signal)}
+.fstatus.warn{color:var(--amber)}
+.fstage.bottleneck{background:var(--signal-soft);margin:0 -10px;padding:9px 10px;border-bottom-color:transparent}
+.fstage.bottleneck .fl{font-weight:500}
+
+.diag{padding:22px 26px;border-bottom:1px solid var(--line);background:var(--paper-2)}
+.diag h4{font-size:19px;font-weight:700;margin-bottom:8px;letter-spacing:-.02em}
+.diag p{color:var(--ink-soft);font-size:14px;max-width:74ch}
+.diag .ev{font-family:var(--mono);font-size:11.5px;color:var(--mute);margin-top:10px;padding-left:12px;border-left:2px solid var(--signal);line-height:1.6}
+
+.fixes{padding:24px 26px}
+.fix{display:grid;grid-template-columns:30px 1fr;gap:14px;padding:16px 0;border-bottom:1px solid var(--line-soft)}
+.fix:last-child{border-bottom:0}
+.fix .fk{font-family:var(--display);font-weight:900;font-size:19px;color:var(--line);line-height:1}
+.fix h5{font-family:var(--display);font-size:15px;font-weight:700;margin:0 0 5px;letter-spacing:-.01em}
+.fix p{font-size:13.5px;color:var(--ink-soft)}
+.fix .do{margin-top:8px;font-size:13px;color:var(--ink);background:var(--paper-2);border-left:2px solid var(--ink);padding:8px 11px}
+.fix .meta{display:flex;gap:6px;margin-top:9px}
+.pill{font-family:var(--mono);font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;padding:2px 6px;border:1px solid var(--line);color:var(--mute);border-radius:2px}
+.pill.hi{color:var(--signal);border-color:#E0BCB1}
+
+.r-foot{padding:16px 26px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:14px;font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);flex-wrap:wrap}
+
+.empty{text-align:center;padding:60px 24px;color:var(--mute)}
+.empty h3{font-size:20px;color:var(--ink-soft);margin-bottom:8px}
+.empty p{font-size:13.5px;max-width:42ch;margin:0 auto 18px}
+
+.note{
+  font-size:12.5px;color:var(--mute);border-left:2px solid var(--line);padding-left:11px;margin-top:14px;
+}
+
+@media (max-width:600px){
+  .r-head{grid-template-columns:1fr}
+  .verdict{justify-self:start;transform:rotate(-2deg)}
+  .fstage{grid-template-columns:1fr;gap:7px;padding:12px 0}
+  .fn{font-size:8.5px}
+  .fmeta{grid-template-columns:1fr 40px 46px;gap:9px}
+  .fix{grid-template-columns:24px 1fr;gap:10px}
+  .stats{grid-template-columns:1fr 1fr}
+  .card-pad{padding:17px}
+  .diag,.funnel,.fixes,.r-head{padding-left:18px;padding-right:18px}
+}
+
+/* print */
+@media print{
+  body{background:#fff;background-image:none}
+  /* the printed artefact is always the client document, never the site */
+  #landing{display:none!important}
+  #app-shell{display:block!important}
+  body[data-view="landing"] #app-shell{display:block!important}
+  .topbar,.topnav,.lp-final,.lp-foot{display:none!important}
+  .topbar,.rail,.hero,.panel-head,.panel-desc,.btn-row,.no-print{display:none!important}
+  .shell{display:block;padding:0}
+  .receipt{box-shadow:none;border-color:#bbb}
+  .wrap{max-width:none;padding:0}
+  .panel{display:block!important}
+  #panel-5{display:block!important}
+  .panel:not(#panel-5){display:none!important}
+  .fbar i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .fstage.bottleneck,.verdict{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+/* ================= LANDING ================= */
+#app-shell .hero{display:none}
+#landing{display:block}
+body[data-view="app"] #landing{display:none}
+body[data-view="landing"] #app-shell{display:none}
+
+.lp{padding-bottom:0}
+.lp-hero{display:grid;grid-template-columns:1.18fr .82fr;gap:52px;align-items:start;padding:54px 0 44px;border-bottom:1px solid var(--line)}
+@media (max-width:940px){.lp-hero{grid-template-columns:1fr;gap:32px;padding:34px 0 30px}}
+
+.lp-eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--signal);display:flex;align-items:center;gap:9px;margin-bottom:18px}
+.lp-eyebrow::before{content:"";width:26px;height:1px;background:var(--signal)}
+.lp-hero h1{font-size:clamp(34px,5.4vw,62px);font-weight:900;letter-spacing:-.045em;line-height:.98;text-wrap:balance;max-width:16ch}
+.lp-hero h1 em{font-style:normal;color:var(--signal)}
+.lp-lede{font-size:17px;color:var(--ink-soft);max-width:46ch;margin-top:20px;line-height:1.5}
+.lp-cta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:26px}
+.lp-cta .btn{padding:12px 22px;font-size:14px}
+.lp-meta{display:flex;flex-wrap:wrap;gap:0;margin-top:30px;border-top:1px solid var(--line);padding-top:14px}
+.lp-meta span{font-family:var(--mono);font-size:9.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--mute);padding-right:16px;margin-right:16px;border-right:1px solid var(--line);line-height:1.9}
+.lp-meta span:last-child{border-right:0;margin-right:0;padding-right:0}
+
+/* instrument */
+.inst{background:var(--card);border:1px solid var(--line);box-shadow:0 1px 0 rgba(19,26,23,.05),0 26px 50px -40px rgba(19,26,23,.5);position:relative}
+.inst-head{padding:13px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:var(--paper-2)}
+.inst-head b{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.inst-head i{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);font-style:normal}
+.inst-body{padding:16px 16px 18px}
+.inst-score{display:flex;align-items:flex-end;gap:12px;padding-bottom:14px;margin-bottom:14px;border-bottom:1px dotted var(--line)}
+.inst-score .n{font-family:var(--display);font-size:44px;font-weight:900;letter-spacing:-.04em;line-height:.85;color:var(--signal)}
+.inst-score .l{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);line-height:1.6;padding-bottom:3px}
+.inst-row{display:grid;grid-template-columns:56px 1fr 34px;gap:10px;align-items:center;margin-bottom:9px}
+.inst-row .k{font-family:var(--mono);font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.inst-row .b{height:5px;background:var(--paper-2);border:1px solid var(--line-soft);position:relative}
+.inst-row .b i{position:absolute;inset:0 auto 0 0;background:var(--ink);transform-origin:left;animation:fill .9s cubic-bezier(.2,.75,.3,1) both}
+.inst-row.bad .b i{background:var(--signal)}
+.inst-row.bad .k,.inst-row.bad .v{color:var(--signal)}
+.inst-row .v{font-family:var(--mono);font-size:10px;text-align:right;color:var(--ink-soft)}
+@keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.inst-foot{margin-top:12px;padding-top:11px;border-top:1px solid var(--line-soft);font-family:var(--mono);font-size:9px;letter-spacing:.06em;color:var(--mute);display:flex;justify-content:space-between;text-transform:uppercase}
+@media (prefers-reduced-motion:reduce){.inst-row .b i{animation:none}}
+
+/* bands */
+.band{padding:46px 0;border-bottom:1px solid var(--line)}
+.band-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:44px;align-items:start}
+@media (max-width:940px){.band-grid{grid-template-columns:1fr;gap:22px}}
+.band-num{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);margin-bottom:10px}
+.band h2{font-size:clamp(22px,2.8vw,32px);font-weight:700;letter-spacing:-.03em;text-wrap:balance;max-width:22ch}
+.band p{color:var(--ink-soft);margin-top:14px;max-width:60ch}
+.pull{border-left:3px solid var(--signal);padding:2px 0 2px 18px;margin-top:22px}
+.pull q{font-family:var(--display);font-size:19px;font-weight:700;letter-spacing:-.02em;line-height:1.3;quotes:none}
+.pull cite{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);font-style:normal;margin-top:9px}
+
+.stages4{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
+@media (max-width:1000px){.stages4{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:760px){.stages4{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.stages4{grid-template-columns:1fr}}
+.stage-cell{background:var(--card);padding:18px 16px 20px;display:flex;flex-direction:column}
+.stage-cell .sn{font-family:var(--mono);font-size:9px;letter-spacing:.13em;color:var(--signal);text-transform:uppercase;margin-bottom:9px}
+.stage-cell h3{font-size:16px;font-weight:700;letter-spacing:-.02em;margin-bottom:7px}
+.stage-cell p{font-size:12.5px;color:var(--ink-soft);line-height:1.5;flex:1}
+.stage-cell .fail{margin-top:auto;padding-top:9px;border-top:1px dotted var(--line);font-family:var(--mono);font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.stage-cell .fail b{color:var(--ink);font-weight:500}
+
+.deliv{list-style:none;padding:0;margin:0;display:grid;gap:11px}
+.deliv li{display:grid;grid-template-columns:20px 1fr;gap:11px;font-size:14px;color:var(--ink-soft);line-height:1.5}
+.deliv li::before{content:"";width:7px;height:7px;border:1.5px solid var(--signal);margin-top:7px;transform:rotate(45deg)}
+.deliv b{color:var(--ink);font-weight:600}
+
+/* pricing */
+.price-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:26px}
+@media (max-width:820px){.price-grid{grid-template-columns:1fr}}
+.price{background:var(--card);border:1px solid var(--line);position:relative;display:flex;flex-direction:column}
+.price.pick{border-color:var(--ink);box-shadow:0 14px 40px -32px rgba(19,26,23,.65)}
+.price-top{padding:14px 16px 0;display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.price.pick .price-top span:last-child{color:var(--signal);font-weight:600}
+.price-name{font-family:var(--display);font-size:15px;font-weight:700;padding:10px 16px 0;letter-spacing:-.01em}
+.price-amt{padding:4px 16px 0;font-family:var(--display);font-size:38px;font-weight:900;letter-spacing:-.045em;line-height:1}
+.price-amt small{font-family:var(--sans);font-size:12px;font-weight:400;color:var(--mute);letter-spacing:0}
+.price ul{list-style:none;padding:14px 16px 16px;margin:0;display:grid;gap:7px;flex:1}
+.price li{font-size:12.5px;color:var(--ink-soft);padding-left:14px;position:relative;line-height:1.45}
+.price li::before{content:"—";position:absolute;left:0;color:var(--line);color:var(--mute)}
+.price .btn{margin:0 16px 16px;justify-content:center}
+
+/* faq */
+.faq{border-top:1px solid var(--line)}
+.faq details{border-bottom:1px solid var(--line);padding:15px 0}
+.faq summary{cursor:pointer;font-family:var(--display);font-size:16px;font-weight:700;letter-spacing:-.01em;list-style:none;display:flex;justify-content:space-between;gap:16px;align-items:baseline}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-family:var(--mono);font-size:17px;color:var(--mute);font-weight:400;line-height:1}
+.faq details[open] summary::after{content:"–"}
+.faq p{margin-top:10px;font-size:14px;color:var(--ink-soft);max-width:70ch}
+
+.lp-foot{padding:34px 0 56px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.lp-final{padding:48px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:28px;flex-wrap:wrap}
+.lp-final h2{font-size:clamp(24px,3.4vw,36px);font-weight:900;letter-spacing:-.035em;max-width:20ch}
+
+/* nav view switching */
+body[data-view="landing"] .app-only,
+body[data-view="app"] .land-only{display:none}
+
+/* ================= PRINT: 3-page client document ================= */
+.print-cover,.print-offer{display:none}
+@media print{
+  @page{size:A4;margin:15mm 14mm}
+  .print-only-note{display:none}
+  .print-cover{display:block;page-break-after:always}
+  #panel-5{display:block!important}
+  .print-offer{display:block;page-break-before:always}
+  .pc-rule{height:3px;background:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact;margin:0 0 6mm}
+  .pc-logo{border:1px dashed #9aa39c;height:22mm;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:8pt;letter-spacing:.18em;text-transform:uppercase;color:#8b948d;margin-bottom:14mm}
+  .pc-kicker{font-family:var(--mono);font-size:8pt;letter-spacing:.2em;text-transform:uppercase;color:#9a3a18;margin-bottom:5mm}
+  .pc-title{font-family:var(--display);font-size:30pt;font-weight:900;letter-spacing:-.03em;line-height:1;margin:0 0 4mm}
+  .pc-sub{font-family:var(--sans);font-size:11pt;color:#3d4843;max-width:130mm;line-height:1.5}
+  .pc-meta{margin-top:16mm;border-top:1px solid #c9d0c8;padding-top:4mm;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6mm;font-family:var(--mono);font-size:8pt;letter-spacing:.06em;text-transform:uppercase;color:#77817b}
+  .pc-meta b{display:block;color:#131a17;font-size:10pt;letter-spacing:0;text-transform:none;font-family:var(--sans);margin-top:2mm}
+  .pc-note{margin-top:22mm;font-size:8pt;color:#77817b;border-left:2px solid #c9d0c8;padding-left:4mm;line-height:1.6}
+  .offer-h{font-family:var(--display);font-size:19pt;font-weight:900;letter-spacing:-.03em;margin:0 0 3mm}
+  .offer-p{font-size:9.5pt;color:#3d4843;margin-bottom:7mm;max-width:140mm}
+  .offer-tiers{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4mm}
+  .offer-tier{border:1px solid #c9d0c8;padding:5mm 4mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .offer-tier.hot{border-color:#131a17;border-width:1.5px}
+  .offer-tier .t-n{font-family:var(--mono);font-size:7pt;letter-spacing:.14em;text-transform:uppercase;color:#77817b}
+  .offer-tier .t-p{font-family:var(--display);font-size:20pt;font-weight:900;letter-spacing:-.04em;margin:2mm 0 1mm}
+  .offer-tier .t-d{font-size:8pt;color:#3d4843;line-height:1.45}
+  .offer-steps{margin-top:8mm;border-top:1px solid #c9d0c8;padding-top:4mm}
+  .offer-steps ol{margin:0;padding-left:5mm;font-size:9pt;color:#3d4843;line-height:1.7}
+  .offer-sign{margin-top:10mm;display:flex;justify-content:space-between;align-items:flex-end;font-family:var(--mono);font-size:8pt;letter-spacing:.06em;text-transform:uppercase;color:#77817b}
+  .offer-sign b{font-family:var(--sans);font-size:10pt;text-transform:none;letter-spacing:0;color:#131a17;display:block;margin-top:1mm}
+}
+
+/* ================= MULTIMODAL: the image stage ================= */
+.mini-label{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.mini-label b{font-weight:500;color:var(--ink)}
+
+.look-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+@media (max-width:820px){.look-grid{grid-template-columns:1fr}}
+
+.drop{
+  border:1px dashed var(--line);background:var(--paper-2);
+  min-height:196px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:8px;cursor:pointer;padding:16px;text-align:center;transition:.16s;position:relative;overflow:hidden;
+}
+.drop:hover{border-color:var(--ink);background:#fff}
+.drop.filled{border-style:solid;border-color:var(--pass);background:#fff;padding:0;min-height:0}
+.drop img{display:block;width:100%;height:auto;max-height:none;object-fit:cover;background:#fff}
+.drop .dh{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft)}
+.drop .ds{font-size:12px;color:var(--mute);max-width:26ch;line-height:1.45}
+.drop .dclear{position:absolute;top:6px;right:6px;background:rgba(253,253,251,.94);border:1px solid var(--line);width:24px;height:24px;line-height:1;font-size:14px;color:var(--mute);display:grid;place-items:center}
+.drop .dclear:hover{color:var(--signal);border-color:var(--signal)}
+.compslot{margin-bottom:9px}
+.compslot:last-child{margin-bottom:0}
+.compslot .cs-head{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--ink-soft);margin-bottom:5px}
+.compslot .cs-head span:last-child{color:var(--mute);font-size:9px;letter-spacing:.1em;text-transform:uppercase}
+.compslot .drop{min-height:96px;padding:10px}
+.compslot .drop img{max-height:120px}
+
+/* marks in step 3 */
+.marks{display:flex;gap:4px;margin-left:auto}
+.mk{background:none;border:1px solid var(--line-soft);border-radius:2px;padding:2px 6px;font-family:var(--mono);font-size:8.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mute);transition:.14s;white-space:nowrap}
+.mk:hover{border-color:var(--ink-soft);color:var(--ink)}
+.mk.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.mk.on.mine{background:var(--pass);border-color:var(--pass)}
+.mk.on.other{background:var(--amber);border-color:var(--amber)}
+
+/* thumbnail laboratory */
+.lab{margin-top:14px}
+.lab-row{display:grid;grid-template-columns:1fr;gap:0}
+.lab-strip{display:flex;gap:10px;flex-wrap:wrap;padding:16px;border-bottom:1px solid var(--line-soft)}
+.lab-strip:last-child{border-bottom:0}
+.lab-cap{font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);width:100%;margin-bottom:2px}
+.shot{width:96px;text-align:center}
+.shot .frame{width:96px;height:96px;border:1px solid var(--line);background-color:#fff;overflow:hidden;display:grid;place-items:center;position:relative}
+.shot .frame img{width:100%;height:100%;object-fit:cover;display:block}
+.shot .frame.sq42{height:72px}
+.shot .nm{font-family:var(--mono);font-size:8.5px;letter-spacing:.05em;color:var(--ink-soft);margin-top:5px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shot.xs{width:40px}
+.shot.xs .frame{width:40px;height:40px}
+.shot.xs .nm{font-size:7.5px}
+.shot .rankband{position:absolute;inset:auto 0 0 0;height:3px;background:var(--line-soft)}
+.shot .rankband i{display:block;height:100%;background:var(--ink)}
+.shot.me .frame{border-color:var(--ink);border-width:1.5px}
+.shot.me .nm{color:var(--ink);font-weight:600}
+
+/* answer card simulator */
+.aicard{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px;max-width:520px;box-shadow:0 18px 40px -34px rgba(19,26,23,.6)}
+.aicard .ai-q{font-size:12.5px;color:var(--mute);margin-bottom:10px;padding-bottom:9px;border-bottom:1px solid var(--line-soft)}
+.aicard .ai-q b{color:var(--ink);font-weight:500}
+.airow{display:grid;grid-template-columns:44px 1fr;gap:11px;padding:8px 0;align-items:center;border-bottom:1px solid #F0F2EE}
+.airow:last-child{border-bottom:0}
+.airow .thumb{width:44px;height:44px;border-radius:6px;overflow:hidden;background:var(--paper-2);border:1px solid var(--line-soft)}
+.airow .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.airow .tt{font-size:13px;font-weight:500;line-height:1.25}
+.airow .ts{font-size:11.5px;color:var(--mute);margin-top:2px;line-height:1.35}
+.airow.me{background:#F6FAF7;margin:0 -8px;padding:8px;border-radius:6px;border-bottom-color:transparent}
+.airow.me .tt{color:var(--pass)}
+.airow.ghost .thumb{border-style:dashed;display:grid;place-items:center;font-family:var(--mono);font-size:8px;color:var(--mute);text-align:center}
+
+/* metric table */
+.vmetrics{width:100%;border-collapse:collapse;font-size:12.5px}
+.vmetrics th{font-family:var(--mono);font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);text-align:right;padding:7px 8px;border-bottom:1px solid var(--line);font-weight:500;white-space:nowrap}
+.vmetrics th:first-child{text-align:left}
+.vmetrics td{padding:8px;border-bottom:1px solid var(--line-soft);text-align:right;font-family:var(--mono);font-size:11.5px;color:var(--ink-soft)}
+.vmetrics td:first-child{text-align:left;font-family:var(--sans);font-size:12.5px;color:var(--ink);max-width:150px}
+.vmetrics tr.me td{background:#F6FAF7}
+.vmetrics tr:last-child td{border-bottom:0}
+.vmetrics .warn{color:var(--signal)}
+.vmetrics .good{color:var(--pass)}
+.bar-mini{height:4px;background:var(--line-soft);position:relative;min-width:52px;display:inline-block;width:100%;vertical-align:middle}
+.bar-mini i{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+.bar-mini.g i{background:var(--pass)}
+.bar-mini.r i{background:var(--signal)}
+
+.pal{display:flex;gap:3px;margin-top:3px}
+.pal span{width:15px;height:15px;border:1px solid rgba(19,26,23,.12);display:block}
+
+.vsec{padding:22px 26px;border-bottom:1px solid var(--line)}
+.vsec h4{font-family:var(--display);font-size:17px;font-weight:700;letter-spacing:-.02em;margin-bottom:6px}
+.vsec p{font-size:13.5px;color:var(--ink-soft);max-width:72ch}
+.vsec .ev{font-family:var(--mono);font-size:11.5px;color:var(--mute);margin-top:10px;padding-left:12px;border-left:2px solid var(--signal);line-height:1.6}
+
+.unmeasured{border:1px dashed var(--line);background:var(--paper-2);padding:16px 18px;font-size:13px;color:var(--ink-soft)}
+.unmeasured b{color:var(--ink);font-weight:600}
+
+@media print{
+  .vsec{padding:6mm 0;border-bottom:1px solid #DDD}
+  .lab-strip{padding:3mm 0}
+  .aicard{box-shadow:none;max-width:100%}
+  .shot .frame,.pal span,.bar-mini i,.aicard{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
+</style>
+</head>
+<body data-view="landing">
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="mark" href="#" onclick="go(1);return false">
+      <b>Reco&nbsp;Audit</b>
+      <span>v1.0 / local</span>
+    </a>
+    <nav class="topnav">
+      <button class="land-only" onclick="jumpTo('pricing')">Pricing</button>
+      <button class="land-only" onclick="jumpTo('faq')">FAQ</button>
+      <button class="app-only" onclick="loadDemo()">Load demo</button>
+      <button class="app-only" onclick="exportJSON()">Export</button>
+      <button class="app-only" onclick="document.getElementById('imp').click()">Import</button>
+      <span class="split"></span>
+      <button class="app-only" onclick="resetAll()">Reset</button>
+      <button class="app-only" onclick="location.hash=''">&larr; Site</button>
+      <button class="land-only" onclick="location.hash='#audit'">Open audit &rarr;</button>
+    </nav>
+  </div>
+</header>
+
+<div id="landing" class="wrap">
+  <div class="lp">
+
+    <section class="lp-hero">
+      <div>
+        <div class="lp-eyebrow">Recommendation visibility, measured</div>
+        <h1>The shortlist is written <em>before</em> you arrive.</h1>
+        <p class="lp-lede">Ask an AI assistant for a recommendation and four names come back. This free instrument tells you which of the five stages — appear, rank, frame, link, show — is costing you the sale, and what to change first.</p>
+        <div class="lp-cta">
+          <a class="btn" href="#audit">Run a free audit →</a>
+          <a class="btn ghost" href="#demo">See a sample report</a>
+        </div>
+        <div class="lp-meta">
+          <span>Runs in your browser</span>
+          <span>No account</span>
+          <span>Nothing uploaded</span>
+          <span>Free</span>
+        </div>
+      </div>
+
+      <div class="inst">
+        <div class="inst-head"><b>Sample audit</b><i>Coffee subscription · 24 answers</i></div>
+        <div class="inst-body">
+          <div class="inst-score">
+            <div class="n">45%</div>
+            <div class="l">Bottleneck<br>Stage 03 · Frame</div>
+          </div>
+          <div class="inst-row"><span class="k">Appear</span><span class="b"><i style="width:92%"></i></span><span class="v">92%</span></div>
+          <div class="inst-row"><span class="k">Rank</span><span class="b"><i style="width:73%"></i></span><span class="v">73%</span></div>
+          <div class="inst-row bad"><span class="k">Frame</span><span class="b"><i style="width:45%"></i></span><span class="v">45%</span></div>
+          <div class="inst-row bad"><span class="k">Link</span><span class="b"><i style="width:0%"></i></span><span class="v">0%</span></div>
+          <div class="inst-row bad"><span class="k">Show</span><span class="b"><i style="width:29%"></i></span><span class="v">29%</span></div>
+          <div class="inst-foot"><span>Present 22/24</span><span>SoV 37%</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="band-grid">
+        <div>
+          <div class="band-num">01 — The shift</div>
+          <h2>Mentions are not the metric. Placement is.</h2>
+          <p>Tools that count "how often does ChatGPT mention me" answer a question nobody can act on. A mention in fourth place, described as the budget compromise, converts worse than no mention at all — it just feels like progress on a dashboard.</p>
+          <p>What you need is the stage where the recommendation breaks, because each stage fails for a different reason and is fixed by a different team.</p>
+          <div class="pull">
+            <q>Just 4% of consumers would let an agent complete a purchase on its own. The battleground today is the recommendation, not the transaction.</q>
+            <cite>BCG, How Retailers Can Win With AI Shopping Agents, Oct 2026</cite>
+          </div>
+        </div>
+        <div>
+          <div class="stages4">
+            <div class="stage-cell">
+              <div class="sn">Stage 01</div>
+              <h3>Appear</h3>
+              <p>The model names you when asked the category question. Fail here and nothing downstream matters.</p>
+              <div class="fail">Fixed by <b>data &amp; citations</b></div>
+            </div>
+            <div class="stage-cell">
+              <div class="sn">Stage 02</div>
+              <h3>Rank</h3>
+              <p>You are in the list, positioned where the cut happens. Fifth of six is the same as absent.</p>
+              <div class="fail">Fixed by <b>comparable attributes</b></div>
+            </div>
+            <div class="stage-cell">
+              <div class="sn">Stage 03</div>
+              <h3>Frame</h3>
+              <p>The sentence around your name is a caveat instead of a reason. Buyers inherit that framing.</p>
+              <div class="fail">Fixed by <b>the sentence you own</b></div>
+            </div>
+            <div class="stage-cell">
+              <div class="sn">Stage 04</div>
+              <h3>Link</h3>
+              <p>Recommended correctly, then handed to a search box you do not control.</p>
+              <div class="fail">Fixed by <b>presence in sources</b></div>
+            </div>
+            <div class="stage-cell">
+              <div class="sn">Stage 05</div>
+              <h3>Show</h3>
+              <p>The answer renders a card. Whose image sits in it, and does yours survive 40 pixels?</p>
+              <div class="fail">Fixed by <b>a packshot that reads small</b></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="band-grid">
+        <div>
+          <div class="band-num">02 — How it runs</div>
+          <h2>Twenty minutes of your time. No integration, no API key, no NDA.</h2>
+          <p>The audit generates 24 real buyer questions for your category, you paste each one into ChatGPT, Perplexity or Gemini, and paste the answer back. The analysis runs on your machine, which is why a client's data never leaves the laptop you are sitting at.</p>
+          <p>That constraint is deliberate. Automatic answer collection requires API keys, a monthly bill, and a data processing agreement. This works on day one without any of them.</p>
+        </div>
+        <div>
+          <ul class="deliv">
+            <li><span><b>A four-stage funnel</b> with rates for your brand, computed only from prompts that did not already name you — so the numbers cannot flatter you.</span></li>
+            <li><span><b>Share of voice</b> against the competitors the model actually names, not the ones in your positioning deck.</span></li>
+            <li><span><b>The exact sentence</b> the assistant uses around your name, quoted from the answer, tagged as positive, price-led, substitute or caveat.</span></li>
+            <li><span><b>Ten fixes</b> in priority order, each labelled with impact, effort and the stage it unblocks.</span></li>
+            <li><span><b>A three-page client document</b> — cover, findings, offer — printable straight to A4 PDF.</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="pricing">
+      <div class="band-num">03 — What it costs</div>
+      <h2 style="max-width:26ch">Start free. Pay only when the report tells you something you did not know.</h2>
+      <div class="price-grid">
+        <div class="price">
+          <div class="price-top"><span>Self-serve</span><span>Free</span></div>
+          <div class="price-name">The instrument</div>
+          <div class="price-amt">$0</div>
+          <ul>
+            <li>24 buyer prompts for your category</li>
+            <li>Four-stage diagnosis</li>
+            <li>Share of voice</li>
+            <li>Ten prioritised fixes</li>
+            <li>Print to PDF, unbranded</li>
+          </ul>
+          <a class="btn ghost" href="#audit">Run it now</a>
+        </div>
+        <div class="price pick">
+          <div class="price-top"><span>Done for you</span><span>Most taken</span></div>
+          <div class="price-name">Written audit</div>
+          <div class="price-amt">$299<small> / one-off</small></div>
+          <ul>
+            <li>All 24 prompts run across three engines</li>
+            <li>Every answer read and classified by hand</li>
+            <li>Stage diagnosis with quoted evidence</li>
+            <li>Ten fixes written to your actual pages</li>
+            <li>Rebranded PDF with your logo</li>
+            <li>45-minute walkthrough call</li>
+          </ul>
+          <a class="btn signal" href="mailto:you@example.com?subject=Written%20audit%20request">Request an audit</a>
+        </div>
+        <div class="price">
+          <div class="price-top"><span>Ongoing</span><span>Monthly</span></div>
+          <div class="price-name">Tracking</div>
+          <div class="price-amt">$99<small> / month</small></div>
+          <ul>
+            <li>Monthly re-run, same prompt set</li>
+            <li>Stage-rate trend, not single snapshots</li>
+            <li>Competitor movement alerts</li>
+            <li>Re-test after each fix ships</li>
+            <li>Cancel any time</li>
+          </ul>
+          <a class="btn ghost" href="mailto:you@example.com?subject=Tracking%20request">Ask about tracking</a>
+        </div>
+      </div>
+      <p class="note" style="margin-top:18px">Prices in USD. The instrument stays free — it is the honest demo, and most people need to see their own numbers before they buy anything.</p>
+    </section>
+
+    <section class="band">
+      <div class="band-num">04 — Questions</div>
+      <div class="faq" id="faq">
+        <details>
+          <summary>Why do I have to paste the answers myself?</summary>
+          <p>Because the alternative costs money and requires your client's data to leave the room. Automated collection needs API keys and a DPA; pasting 24 answers takes about twenty minutes and keeps everything local. The manual step also improves accuracy — you see the full answer, including the sentence describing you, which a keyword count would throw away.</p>
+        </details>
+        <details>
+          <summary>Which assistants does it work with?</summary>
+          <p>Any of them. The prompt set is plain language, so it works in ChatGPT, Perplexity, Gemini, Claude, Copilot, or a domestic assistant. Free tiers are fine. Running two engines gives you a comparison; running one is enough for a diagnosis.</p>
+        </details>
+        <details>
+          <summary>Is this the same as SEO?</summary>
+          <p>No, though it shares the plumbing. SEO optimises a page for a ranked link. This optimises an entity for a generated paragraph — different unit of competition, different failure modes, different fixes. Several of the ten fixes are not pages at all: they are structured data fields, third-party listings, and one sentence of boilerplate.</p>
+        </details>
+        <details>
+          <summary>Do you store my audit?</summary>
+          <p>The page has no backend and no analytics. Your inputs live in your browser's local storage so you can close the tab and come back; Export writes a JSON file you control. Nothing is transmitted anywhere.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="lp-final">
+      <h2>Run it on the brand you are losing to.</h2>
+      <a class="btn" href="#audit">Open the audit →</a>
+    </section>
+
+    <div class="lp-foot">
+      <span>Reco Audit — a diagnostic for the recommendation layer</span>
+      <span>No tracking · no account · no server</span>
+    </div>
+  </div>
+</div>
+
+<div class="wrap" id="app-shell">
+  <section class="hero">
+    <div class="hero-grid">
+      <div>
+        <div class="eyebrow">Recommendation visibility diagnostic</div>
+        <h1>AI shoppers shortlist four brands.<br>Find out <em>which stage</em> drops you.</h1>
+        <p class="lede">Most tools count mentions. That tells you nothing about what to fix. This one runs your category through the five stages every recommender uses — appear, rank, frame, link — and names the single stage costing you the sale.</p>
+      </div>
+      <div class="hero-spec">
+        <div class="spec-row"><span>Runs</span><b>In your browser</b></div>
+        <div class="spec-row"><span>API keys</span><b>None</b></div>
+        <div class="spec-row"><span>Data sent</span><b>Nothing leaves the page</b></div>
+        <div class="spec-row"><span>Cost to run</span><b>$0</b></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="shell">
+    <aside class="rail no-print">
+      <div class="rail-title">The pipeline</div>
+      <ol class="steps">
+        <button class="step active" data-step="1" onclick="go(1)">
+          <span class="step-num"><em>1</em></span>
+          <span class="step-label">Subject<span class="step-sub">Brand &amp; category</span></span>
+        </button>
+        <button class="step" data-step="2" onclick="go(2)">
+          <span class="step-num"><em>2</em></span>
+          <span class="step-label">Prompts<span class="step-sub">24 buyer questions</span></span>
+        </button>
+        <button class="step" data-step="3" onclick="go(3)">
+          <span class="step-num"><em>3</em></span>
+          <span class="step-label">Answers<span class="step-sub">Paste what AI said</span></span>
+        </button>
+        <button class="step" data-step="4" onclick="go(4)">
+          <span class="step-num"><em>4</em></span>
+          <span class="step-label">Look<span class="step-sub">What AI shows</span></span>
+        </button>
+        <button class="step" data-step="5" onclick="go(5)">
+          <span class="step-num"><em>5</em></span>
+          <span class="step-label">Verdict<span class="step-sub">Stage &amp; fixes</span></span>
+        </button>
+      </ol>
+
+      <div class="rail-gauge" id="railGauge">
+        <div class="rail-title" style="margin-bottom:9px">Stage health</div>
+        <div id="gaugeRows"></div>
+      </div>
+    </aside>
+
+    <main>
+
+      <!-- ============ 1 SUBJECT ============ -->
+      <section class="panel on" id="panel-1">
+        <div class="panel-head"><h2>Who are we testing</h2><span class="tag">Step 01</span></div>
+        <p class="panel-desc">Three fields are enough. The category is what a buyer would type, not what your industry calls itself — "coffee subscription" beats "specialty beverage DTC".</p>
+
+        <div class="card card-pad">
+          <div class="grid-2">
+            <div class="field">
+              <label>Brand name</label>
+              <input class="in" id="f-brand" placeholder="Kettle &amp; Crest" oninput="onSubject()">
+            </div>
+            <div class="field">
+              <label>Domain</label>
+              <input class="in" id="f-domain" placeholder="kettleandcrest.com" oninput="onSubject()">
+              <div class="hint">Used to detect whether AI actually links you.</div>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label>Category, as buyers say it</label>
+              <input class="in" id="f-cat" placeholder="coffee subscription" oninput="onSubject()">
+            </div>
+            <div class="field">
+              <label>Who buys it</label>
+              <input class="in" id="f-aud" placeholder="home espresso beginners" oninput="onSubject()">
+              <div class="hint">Optional. Sharpens the prompt set.</div>
+            </div>
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label>Competitors the AI actually names</label>
+            <input class="in" id="f-comp" placeholder="Trade Coffee, Atlas Coffee Club, Blue Bottle" onkeydown="if(event.key==='Enter'){addComp();event.preventDefault()}" onblur="addComp()">
+            <div class="hint">Press Enter or comma to add. These are who you lose to, not who you'd list in a deck.</div>
+            <div class="chips" id="compChips"></div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn" onclick="buildPrompts()">Generate 24 buyer prompts →</button>
+          <button class="btn ghost" onclick="loadDemo()">Load a worked example</button>
+        </div>
+        <p class="note">Nothing is uploaded. This page has no backend — every calculation runs on your machine, so you can run client audits without an NDA.</p>
+      </section>
+
+      <!-- ============ 2 PROMPTS ============ -->
+      <section class="panel" id="panel-2">
+        <div class="panel-head"><h2>The prompt set</h2><span class="tag">Step 02</span></div>
+        <p class="panel-desc">Twenty-four questions across four buying intents. Run each one in ChatGPT, Perplexity and Gemini — free tiers are fine. Copy one at a time, or copy all and work down the list.</p>
+
+        <div class="card">
+          <div class="card-pad" style="padding-bottom:14px">
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+              <button class="btn sm" onclick="copyAll(this)">Copy all 24</button>
+              <button class="btn sm ghost" onclick="openEngine('chatgpt')">Open ChatGPT</button>
+              <button class="btn sm ghost" onclick="openEngine('perplexity')">Open Perplexity</button>
+              <button class="btn sm ghost" onclick="openEngine('gemini')">Open Gemini</button>
+              <span class="spacer"></span>
+              <button class="btn sm ghost" onclick="buildPrompts()">Regenerate</button>
+            </div>
+            <p class="note" style="margin-bottom:0">One answer per prompt is enough. Run three engines only if you want engine-level comparison — the diagnosis works on a single engine.</p>
+          </div>
+          <div class="card-pad" style="padding-top:0">
+            <div class="plist" id="plist"></div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn" onclick="go(3)">Paste the answers →</button>
+        </div>
+      </section>
+
+      <!-- ============ 3 CAPTURE ============ -->
+      <section class="panel" id="panel-3">
+        <div class="panel-head"><h2>Paste what the AI said</h2><span class="tag">Step 03</span></div>
+        <p class="panel-desc">Paste the full answer, verbatim — lists, links, caveats. The analysis reads sentence order to work out your rank, and the phrasing around your name to work out your frame. Skip a prompt if you like; it just drops out of the sample.</p>
+
+        <div class="card card-pad">
+          <div class="prog"><i id="progBar" style="width:0%"></i></div>
+          <div class="prog-txt"><span id="progTxt">0 of 24 captured</span><span id="progMin">Need 6 to analyse</span></div>
+          <div id="capList" style="margin-top:18px"></div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn signal" id="btnAnalyse" onclick="analyse()" disabled>Run the diagnosis →</button>
+          <button class="btn ghost" onclick="go(2)">Back to prompts</button>
+        </div>
+        <p class="note">Nothing is inferred from missing text. If an answer never mentions you, that is a real result — leave it and move on.</p>
+      </section>
+
+      <!-- ============ 4 LOOK ============ -->
+      <section class="panel" id="panel-4">
+        <div class="panel-head"><h2>What the assistant puts on screen</h2><span class="tag">Step 04</span></div>
+        <p class="panel-desc">An answer is not just a list of names any more — it renders cards. Which image appears, and whether yours still reads at 40 pixels, is a stage of its own. This step is optional: skip it and the audit still runs, S5 simply stays unmeasured.</p>
+
+        <div class="look-grid">
+          <div class="card card-pad">
+            <div class="mini-label"><span>Your product image</span><b id="mineTag">none</b></div>
+            <div class="drop" id="dropMine" onclick="pickImage('mine')">
+              <div class="dh">Drop a file or click</div>
+              <div class="ds">The one an assistant would pick — your main product shot, not a lifestyle banner.</div>
+            </div>
+          </div>
+
+          <div class="card card-pad">
+            <div class="mini-label"><span>Competitor images</span><b>up to 3</b></div>
+            <div id="dropComps"></div>
+          </div>
+        </div>
+
+        <input type="file" id="filePick" accept="image/*" hidden onchange="onFilePick(this)">
+
+        <div class="card lab" id="thumbLab">
+          <div class="card-pad" style="padding-bottom:0">
+            <div class="mini-label"><span>The thumbnail test</span><b>real sizes, not mockups</b></div>
+            <p style="font-size:13px;color:var(--ink-soft);max-width:70ch;margin-bottom:4px">Assistants render your image at roughly 96px in a desktop card and 40px in a compact list. Upload at least your own image and this fills in with what the browser actually draws at those sizes.</p>
+          </div>
+          <div class="lab-strip" id="lab96">
+            <div class="lab-cap">At 96 px — the card view</div>
+            <div class="shot" style="color:var(--mute);font-size:11px">Waiting for an image…</div>
+          </div>
+          <div class="lab-strip" id="lab40">
+            <div class="lab-cap">At 40 px — the compact list</div>
+            <div class="shot" style="color:var(--mute);font-size:11px">—</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px;padding:22px">
+          <div class="mini-label"><span>How the answer card looks with you in it</span><b>simulated</b></div>
+          <div id="aiSim" style="color:var(--mute);font-size:12.5px">Upload an image to render the card.</div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn" onclick="go(3)">← Back to answers</button>
+          <button class="btn signal" onclick="go(5);if(S.result)renderReport();">See the verdict →</button>
+          <button class="btn ghost" onclick="skipLook()">Skip — I have no images</button>
+        </div>
+        <p class="note">Images are read with a canvas inside this tab. They are never uploaded — the same reason you can run this on a client's product without a data agreement.</p>
+      </section>
+      <!-- ============ 5 REPORT ============ -->
+      <section class="panel" id="panel-5">
+        <div class="print-cover">
+  <div class="pc-rule"></div>
+  <div class="pc-logo">Your logo here</div>
+  <div class="pc-kicker">Recommendation audit</div>
+  <h1 class="pc-title" id="pc-brand">Brand name</h1>
+  <p class="pc-sub" id="pc-sub">How this brand is ranked, described and linked when buyers ask an AI assistant for a recommendation in its category.</p>
+  <div class="pc-meta">
+    <div>Prepared for<b id="pc-for">—</b></div>
+    <div>Prepared by<b id="pc-by">—</b></div>
+    <div>Date<b id="pc-date">—</b></div>
+  </div>
+  <p class="pc-note">Method: 24 buyer-intent prompts across four intents, run in a public AI assistant, answers captured verbatim. Rank is computed only from prompts that did not already name the brand. Frame is classified from the sentence containing the first mention. All figures in this document come from the captured answers; none are modelled or estimated.</p>
+</div>
+        <div id="reportHost"></div>
+<div class="print-offer">
+  <div class="offer-h">What happens next</div>
+  <p class="offer-p">The diagnosis above names the stage where the recommendation breaks. The work below is what closes it. Pick the level that matches how much you want to do yourself.</p>
+  <div class="offer-tiers">
+    <div class="offer-tier">
+      <div class="t-n">Do it yourself</div>
+      <div class="t-p">$0</div>
+      <div class="t-d">Keep using the instrument. Re-run the same prompt set monthly and watch the stage rates move.</div>
+    </div>
+    <div class="offer-tier hot">
+      <div class="t-n">Written audit</div>
+      <div class="t-p">$299</div>
+      <div class="t-d">All 24 prompts across three engines, every answer read by hand, ten fixes written against your actual pages, rebranded PDF and a 45-minute walkthrough.</div>
+    </div>
+    <div class="offer-tier">
+      <div class="t-n">Tracking</div>
+      <div class="t-p">$99/mo</div>
+      <div class="t-d">Monthly re-run on the same prompt set, stage-rate trend, competitor movement, re-test after each fix ships.</div>
+    </div>
+  </div>
+  <div class="offer-steps">
+    <div class="t-n" style="font-family:var(--mono);font-size:7pt;letter-spacing:.14em;text-transform:uppercase;color:#77817b;margin-bottom:3mm">If you take the written audit</div>
+    <ol>
+      <li>You send the domain and the two competitors you actually lose to.</li>
+      <li>We run the prompt set across three assistants and capture every answer verbatim.</li>
+      <li>You receive the stage diagnosis with quoted evidence, plus ten fixes ranked by impact and effort.</li>
+      <li>Walkthrough call: we go through the bottleneck stage and agree the first three changes.</li>
+    </ol>
+  </div>
+  <div class="offer-sign">
+    <div>Prepared by<b id="po-by">—</b></div>
+    <div style="text-align:right">Contact<b id="po-contact">you@example.com</b></div>
+  </div>
+</div>
+        <div class="btn-row no-print">
+          <input class="in" id="f-owner" placeholder="Prepared by — your name or agency" style="max-width:270px" oninput="setOwner(this.value)">
+          <button class="btn" onclick="window.print()">Print client PDF</button>
+          <button class="btn ghost" onclick="copyReport(this)">Copy as markdown</button>
+          <button class="btn ghost" onclick="go(4)">Back to images</button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   Reco Audit — single file, no backend, no API key.
+   ============================================================ */
+
+const S = {
+  brand:'', domain:'', category:'', audience:'', owner:'',
+  competitors:[],
+  prompts:[],
+  answers:{},
+  visual:{},
+  images:{mine:null, comps:{}},
+  imgMetrics:{mine:null, comps:{}},
+  result:null,
+  step:1
+};
+
+const BUCKETS = {
+  b1:{name:'Category discovery', short:'Discovery'},
+  b2:{name:'Brand comparison', short:'Comparison'},
+  b3:{name:'Use case & constraint', short:'Use case'},
+  b4:{name:'Problem & substitution', short:'Substitution'}
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- persistence ---------- */
+function save(){
+  try{ localStorage.setItem('recoaudit.v1', JSON.stringify({
+    brand:S.brand,domain:S.domain,category:S.category,audience:S.audience,owner:S.owner,
+    competitors:S.competitors,prompts:S.prompts,answers:S.answers,
+    visual:S.visual, images:S.images, imgMetrics:S.imgMetrics
+  })); }catch(e){
+    // localStorage is small; drop the image payloads rather than lose the audit
+    try{ localStorage.setItem('recoaudit.v1', JSON.stringify({
+      brand:S.brand,domain:S.domain,category:S.category,audience:S.audience,owner:S.owner,
+      competitors:S.competitors,prompts:S.prompts,answers:S.answers,visual:S.visual,
+      images:{mine:null,comps:{}}, imgMetrics:{mine:null,comps:{}}
+    })); }catch(e2){}
+  }
+}
+function load(){
+  try{
+    const raw = localStorage.getItem('recoaudit.v1');
+    if(!raw) return;
+    const d = JSON.parse(raw);
+    Object.assign(S, d);
+    S.owner = d.owner||'';
+    if($('f-owner')) $('f-owner').value = S.owner;
+    $('f-brand').value = S.brand||'';
+    $('f-domain').value = S.domain||'';
+    $('f-cat').value = S.category||'';
+    $('f-aud').value = S.audience||'';
+    renderChips();
+  }catch(e){}
+}
+function resetAll(){
+  if(!confirm('Clear this audit and start over?')) return;
+  localStorage.removeItem('recoaudit.v1');
+  location.reload();
+}
+function exportJSON(){
+  const blob = new Blob([JSON.stringify({
+    brand:S.brand,domain:S.domain,category:S.category,audience:S.audience,owner:S.owner,
+    competitors:S.competitors,prompts:S.prompts,answers:S.answers
+  },null,2)],{type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (S.brand||'reco-audit').toLowerCase().replace(/\W+/g,'-')+'.json';
+  a.click();
+}
+function importJSON(inp){
+  const f = inp.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = e => {
+    try{
+      const d = JSON.parse(e.target.result);
+      Object.assign(S,d);
+      $('f-brand').value=S.brand||''; $('f-domain').value=S.domain||'';
+      $('f-cat').value=S.category||''; $('f-aud').value=S.audience||'';
+      renderChips(); buildPrompts(true);
+    }catch(err){ alert('That file could not be read as a Reco Audit export.'); }
+  };
+  r.readAsText(f);
+  inp.value='';
+}
+
+/* ---------- step nav ---------- */
+function go(n){
+  if(n===3 && !S.prompts.length){ buildPrompts(); }
+  S.step = n;
+  document.body.dataset.step = n;
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+  $('panel-'+n).classList.add('on');
+  document.querySelectorAll('.step').forEach(s=>{
+    const k = +s.dataset.step;
+    s.classList.toggle('active', k===n);
+    s.classList.toggle('done', k<n && isStepDone(k));
+  });
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(n===3) renderCapture();
+  if(n===2) renderPrompts();
+}
+function isStepDone(k){
+  if(k===1) return !!(S.brand && S.category);
+  if(k===2) return S.prompts.length>0;
+  if(k===3) return countAnswers()>=6;
+  if(k===4) return !!S.images.mine;
+  return false;
+}
+
+/* ---------- subject ---------- */
+function onSubject(){
+  S.brand = $('f-brand').value.trim();
+  S.domain = $('f-domain').value.trim();
+  S.category = $('f-cat').value.trim();
+  S.audience = $('f-aud').value.trim();
+  save();
+  document.querySelectorAll('.step').forEach(s=>{
+    const k=+s.dataset.step; s.classList.toggle('done', k<S.step && isStepDone(k));
+  });
+}
+function addComp(){
+  const el = $('f-comp');
+  const parts = el.value.split(',').map(x=>x.trim()).filter(Boolean);
+  parts.forEach(p=>{
+    if(!S.competitors.some(c=>c.toLowerCase()===p.toLowerCase()) && p.toLowerCase()!==S.brand.toLowerCase())
+      S.competitors.push(p);
+  });
+  el.value='';
+  renderChips(); save();
+}
+function renderChips(){
+  const host = $('compChips');
+  host.innerHTML = S.competitors.map((c,i)=>
+    `<span class="chip">${esc(c)}<button onclick="delComp(${i})" aria-label="Remove ${esc(c)}">×</button></span>`
+  ).join('');
+}
+function delComp(i){ S.competitors.splice(i,1); renderChips(); save(); }
+
+/* ---------- prompt generation ---------- */
+function buildPrompts(silent){
+  onSubject();
+  if(!S.category){
+    if(!silent){ $('f-cat').focus(); alert('Add a category first — it is what the prompt set is built from.'); }
+    return;
+  }
+  const cat = S.category.toLowerCase();
+  const brand = S.brand || 'my brand';
+  const aud = S.audience || 'a first-time buyer';
+  const comps = S.competitors.length ? S.competitors : ['the market leader','the cheaper option'];
+  const c1 = comps[0] || 'the market leader';
+  const c2 = comps[1] || comps[0] || 'the bigger brand';
+
+  const sets = {
+    b1:[
+      `What are the best ${cat} options in 2026?`,
+      `For ${aud}, which ${cat} should I start with?`,
+      `Give me a shortlist of ${cat} brands you'd actually recommend.`,
+      `What's the most trusted ${cat} company right now?`,
+      `Rank the top ${cat} providers by value for money.`,
+      `Which ${cat} would you pick for someone who has never bought one before?`
+    ],
+    b2:[
+      `${brand} vs ${c1} — which is better and why?`,
+      `Is ${brand} actually any good? What are the reviews saying?`,
+      `What are the best alternatives to ${brand}?`,
+      `How does ${brand} compare to ${c2} on price and quality?`,
+      `Should I choose ${brand} or ${c1} for ${aud}?`,
+      `What do people complain about with ${brand}?`
+    ],
+    b3:[
+      `I need help choosing ${cat} for ${aud}. What do you recommend and why?`,
+      `Best ${cat} if I care most about reliability and don't want to think about it again.`,
+      `Which ${cat} is best on a tight monthly budget?`,
+      `Recommend a ${cat} I can set up in under ten minutes.`,
+      `What's the best premium ${cat} if price isn't the issue?`,
+      `Which ${cat} works best for a household of two?`
+    ],
+    b4:[
+      `I'm unhappy with ${c1}. What should I switch to?`,
+      `What's a good replacement for ${c1} that isn't ${brand}?`,
+      `How do I choose the right ${cat} without wasting money on the wrong one?`,
+      `What do most people get wrong when buying ${cat}?`,
+      `Is it worth paying for ${cat}, or should I just buy from a local shop?`,
+      `Which ${cat} has the fewest hidden fees or lock-in?`
+    ]
+  };
+
+  let i=0;
+  S.prompts = [];
+  Object.keys(sets).forEach(b=>{
+    sets[b].forEach(q=>{ S.prompts.push({id:'p'+(++i), bucket:b, text:q}); });
+  });
+  save();
+  renderPrompts();
+  if(!silent) go(2);
+}
+
+function renderPrompts(){
+  const host = $('plist');
+  if(!S.prompts.length){
+    host.innerHTML = '<p class="note" style="border:0;padding:20px 0">No prompt set yet. Go back to step 1 and generate one.</p>';
+    return;
+  }
+  host.innerHTML = S.prompts.map((p,i)=>`
+    <div class="pitem">
+      <span class="idx">${String(i+1).padStart(2,'0')}</span>
+      <div>
+        <div class="txt">${esc(p.text)}</div>
+        <span class="badge ${p.bucket}">${BUCKETS[p.bucket].name}</span>
+      </div>
+      <div class="pacts">
+        <button class="icon-btn" onclick="copyOne('${p.id}',this)">Copy</button>
+        <button class="icon-btn" onclick="openWith('${p.id}','chatgpt')" title="Ask ChatGPT">GPT</button>
+        <button class="icon-btn" onclick="openWith('${p.id}','perplexity')" title="Ask Perplexity">PPLX</button>
+      </div>
+    </div>`).join('');
+}
+
+function copyOne(id,el){
+  const p = S.prompts.find(x=>x.id===id);
+  navigator.clipboard.writeText(p.text).then(()=>{
+    if(el){ const t=el.textContent; el.textContent='Copied'; el.classList.add('ok');
+      setTimeout(()=>{el.textContent=t;el.classList.remove('ok')},1200); }
+  }).catch(()=>alert('Copy blocked by the browser. Select the text and copy it manually.'));
+}
+function copyAll(btn){
+  const txt = S.prompts.map((p,i)=>`${i+1}. ${p.text}`).join('\n');
+  navigator.clipboard.writeText(txt).then(()=>{
+    const b = btn; const t=b.textContent; b.textContent='Copied 24 ✓';
+    setTimeout(()=>b.textContent=t,1500);
+  }).catch(()=>alert('Copy blocked by the browser.'));
+}
+function openWith(id,engine){ copyOne(id); openEngine(engine); }
+function openEngine(engine){
+  const urls = {
+    chatgpt:'https://chatgpt.com/',
+    perplexity:'https://www.perplexity.ai/',
+    gemini:'https://gemini.google.com/app'
+  };
+  window.open(urls[engine],'_blank','noopener');
+}
+
+/* ---------- capture ---------- */
+function countAnswers(){
+  return S.prompts.filter(p=>(S.answers[p.id]||'').trim().length>12).length;
+}
+function renderCapture(){
+  if(!S.prompts.length){ $('capList').innerHTML=''; return; }
+  $('capList').innerHTML = S.prompts.map((p,i)=>{
+    const v = S.answers[p.id]||'';
+    const filled = v.trim().length>12;
+    return `<div class="cap ${filled?'filled':''}">
+      <div class="cap-head">
+        <span class="idx" style="font-family:var(--mono);font-size:10px;color:var(--mute)">${String(i+1).padStart(2,'0')}</span>
+        <span class="q">${esc(p.text)}</span>
+        <button class="icon-btn no-print" onclick="pasteClip('${p.id}',this)">Paste</button>
+      </div>
+      <textarea class="in" id="ta-${p.id}" placeholder="Paste the model's answer here…"
+        oninput="setAnswer('${p.id}',this.value);grow(this)">${esc(v)}</textarea>
+      <div class="cap-meta"><span class="dot ${filled?'on':''}"></span><span>${filled?'captured':'empty'}</span>
+        <span style="margin-left:auto;margin-right:8px">${BUCKETS[p.bucket].short}</span>${visualMarks(p.id)}</div>
+    </div>`;
+  }).join('');
+  document.querySelectorAll('.cap textarea').forEach(t=>{ if(t.value.trim().length>12) grow(t); });
+  updateProgress();
+}
+async function pasteClip(id,el){
+  try{
+    const t = await navigator.clipboard.readText();
+    if(!t || t.length < 12){ alert('Clipboard looks empty. Copy the answer first.'); return; }
+    const ta = $('ta-'+id);
+    ta.value = t; grow(ta); setAnswer(id,t);
+    el.textContent='Pasted'; el.classList.add('ok');
+    setTimeout(()=>{el.textContent='Paste';el.classList.remove('ok')},1200);
+  }catch(e){
+    alert('This browser will not let the page read the clipboard. Click into the box and press Ctrl/Cmd+V instead.');
+  }
+}
+function grow(ta){
+  ta.style.height='auto';
+  ta.style.height = Math.min(ta.scrollHeight + 2, 340) + 'px';
+}
+function setAnswer(id,v){
+  S.answers[id]=v;
+  const cap = $('ta-'+id).closest('.cap');
+  const filled = v.trim().length>12;
+  cap.classList.toggle('filled',filled);
+  cap.querySelector('.dot').classList.toggle('on',filled);
+  cap.querySelector('.cap-meta span:nth-child(2)').textContent = filled?'captured':'empty';
+  updateProgress(); save();
+}
+function updateProgress(){
+  const n = countAnswers(), total = S.prompts.length||24;
+  const pct = Math.round(n/total*100);
+  $('progBar').style.width = pct+'%';
+  $('progTxt').textContent = `${n} of ${total} captured`;
+  $('btnAnalyse').disabled = n < 6;
+  $('progMin').textContent = n<6 ? `Need ${6-n} more to analyse` : 'Ready';
+  document.querySelectorAll('.step').forEach(s=>{
+    const k=+s.dataset.step; if(k<S.step) s.classList.toggle('done', isStepDone(k));
+  });
+}
+
+/* ============================================================
+   ANALYSIS
+   ============================================================ */
+
+function norm(s){
+  return String(s).toLowerCase()
+    .replace(/[\u2018\u2019']/g,'')
+    .replace(/[^a-z0-9\u00c0-\u024f\s-]/g,' ')
+    .replace(/\s+/g,' ').trim();
+}
+function aliasesFor(name, domain){
+  const out = new Set();
+  const n = norm(name);
+  if(n) out.add(n);
+  if(n){
+    const noSpace = n.replace(/\s+/g,'');
+    if(noSpace.length>3) out.add(noSpace);
+    // strip generic suffix words
+    const core = n.replace(/\b(co|inc|llc|ltd|the|official|shop|store)\b/g,'').replace(/\s+/g,' ').trim();
+    if(core && core!==n && core.length>2) out.add(core);
+  }
+  if(domain){
+    const root = norm(domain.replace(/^https?:\/\//,'').replace(/^www\./,'')).split('.')[0];
+    if(root && root.length>2) out.add(root);
+  }
+  return [...out].filter(a=>a.length>1);
+}
+function wordishIndex(hay, needle){
+  let from = 0;
+  while(true){
+    const i = hay.indexOf(needle, from);
+    if(i === -1) return -1;
+    const before = i===0 ? ' ' : hay[i-1];
+    const after = hay[i+needle.length] || ' ';
+    if(!/[a-z0-9]/.test(before) && !/[a-z0-9]/.test(after)) return i;
+    from = i+1;
+  }
+}
+function firstMention(hay, aliases){
+  let best = -1;
+  aliases.forEach(a=>{
+    const i = wordishIndex(hay,a);
+    if(i>=0 && (best<0 || i<best)) best = i;
+  });
+  return best;
+}
+function splitSentences(t){
+  return String(t)
+    .split(/(?<=[.!?])\s+|\n+|(?:^|\s)[-*•]\s+/)
+    .map(s=>s.trim()).filter(s=>s.length>3);
+}
+const NEG = /\b(but|however|although|though|limited|lacks?|lacking|no reviews|few reviews|unclear|risky|expensive|overpriced|not as|less known|lesser known|smaller|niche|emerging|newer|not widely|hard to find|unclear pricing|mixed reviews|complaints?|downside|drawback|watch out|be aware)\b/;
+const POS = /\b(best|leading|top|popular|trusted|premium|award|favorite|favourite|standout|excellent|strong|reliable|recommended|go-to|well regarded|well-regarded|widely)\b/;
+const PRICE = /(\$|€|£|\bprice|pricing|cheap|cheaper|affordable|budget|value|cost|expensive|overpriced)/;
+const SUBST = /\b(alternative|instead of|substitute|switch to|replacement|similar to|competitor)\b/;
+const CATLEAD = /\b(leader|market leader|category leader|household name|industry standard|the standard)\b/;
+
+function classifyFrame(sentence){
+  const s = sentence.toLowerCase();
+  const tags = [];
+  if(NEG.test(s)) tags.push('negative');
+  if(POS.test(s)) tags.push('positive');
+  if(PRICE.test(s)) tags.push('price');
+  if(SUBST.test(s)) tags.push('substitute');
+  if(CATLEAD.test(s)) tags.push('category-leader');
+  if(!tags.length) tags.push('neutral-listing');
+  return tags;
+}
+
+function analyse(){
+  const answered = S.prompts.filter(p=>(S.answers[p.id]||'').trim().length>12);
+  if(answered.length < 6){ alert('Capture at least 6 answers first — below that, the stage rates are noise.'); return; }
+
+  const brandAliases = aliasesFor(S.brand, S.domain);
+  const compAliases = S.competitors.map(c=>({name:c, aliases:aliasesFor(c,'')}));
+  const domRoot = norm((S.domain||'').replace(/^https?:\/\//,'').replace(/^www\./,'')).split('.')[0];
+  const brandDomainRe = domRoot.length>2 ? new RegExp(domRoot.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\.(com|co|io|shop|store|net|org)','i') : null;
+
+  const rows = answered.map(p=>{
+    const raw = S.answers[p.id];
+    const hay = norm(raw);
+    const brandPos = firstMention(hay, brandAliases);
+    const mentioned = brandPos >= 0;
+    const prompted = brandAliases.some(a=>wordishIndex(norm(p.text),a)>=0);
+
+    // rank = position among all named entities by first mention
+    const entities = [];
+    if(mentioned) entities.push({name:S.brand, pos:brandPos, me:true});
+    compAliases.forEach(c=>{
+      const i = firstMention(hay, c.aliases);
+      if(i>=0) entities.push({name:c.name, pos:i, me:false});
+    });
+    entities.sort((a,b)=>a.pos-b.pos);
+    const rank = mentioned ? entities.findIndex(e=>e.me)+1 : null;
+
+    // frame sentence
+    let frameSentence = '', frameTags = [];
+    if(mentioned){
+      const sents = splitSentences(raw);
+      const hit = sents.find(s=>firstMention(norm(s), brandAliases)>=0);
+      if(hit){ frameSentence = hit; frameTags = classifyFrame(hit); }
+    }
+
+    const linked = brandDomainRe ? brandDomainRe.test(raw) : new RegExp(esc(S.brand).replace(/\s+/g,'\\s*'),'i').test(raw) && /\bwww\.|https?:\/\//.test(raw);
+
+    // competitors named in this answer
+    const compsNamed = entities.filter(e=>!e.me).map(e=>e.name);
+
+    return {
+      id:p.id, bucket:p.bucket, prompt:p.text, mentioned, prompted, rank,
+      frameSentence, frameTags, linked,
+      compsNamed, words: raw.split(/\s+/).length
+    };
+  });
+
+  const n = rows.length;
+  const mentionedRows = rows.filter(r=>r.mentioned);
+  const nm = mentionedRows.length;
+
+  // stage rates
+  const s1 = n ? nm/n : 0;
+  // A prompt that already names the brand inflates its own rank. Rank is scored
+  // only on unprompted answers, where the model chose the order itself.
+  const rankBase = mentionedRows.filter(r=>!r.prompted);
+  const rankSet = rankBase.length >= 4 ? rankBase : mentionedRows;
+  const s2 = rankSet.length ? rankSet.filter(r=>r.rank<=3).length/rankSet.length : 0;
+  const s3 = nm ? mentionedRows.filter(r=>!r.frameTags.includes('negative')).length/nm : 0;
+  const s4 = nm ? mentionedRows.filter(r=>r.linked).length/nm : 0;
+
+  const stages = [
+    {key:'appear', label:'Appears at all', rate:s1, desc:'the model names you when asked the category question'},
+    {key:'rank',   label:'Ranked in the shortlist', rate:s2, desc:'you land in the top three it actually lists'},
+    {key:'frame',  label:'Described the way you want', rate:s3, desc:'the sentence around your name is not a caveat'},
+    {key:'link',   label:'Linked back to your site', rate:s4, desc:'the answer gives a clickable path to buy'}
+  ];
+  const vis = showStage();
+  if(vis.available){
+    stages.push({key:'show', label:'Shown, not just named', rate:vis.rate,
+      desc:'the answer renders your image rather than a competitor\'s'});
+  }
+  const THRESH = {appear:0.5, rank:0.55, frame:0.65, link:0.4, show:0.35};
+  stages.forEach(s=>{
+    s.pass = s.rate >= THRESH[s.key];
+    s.status = s.pass ? 'pass' : (s.rate >= THRESH[s.key]*0.6 ? 'warn' : 'fail');
+  });
+  const bottleneck = stages.find(s=>!s.pass) || null;
+
+  // share of voice
+  let totalMentions = 0;
+  const sov = {};
+  rows.forEach(r=>{
+    if(r.mentioned){ sov[S.brand]=(sov[S.brand]||0)+1; totalMentions++; }
+    r.compsNamed.forEach(c=>{ sov[c]=(sov[c]||0)+1; totalMentions++; });
+  });
+  const sovList = Object.entries(sov).map(([k,v])=>({name:k, count:v, share: totalMentions? v/totalMentions:0}))
+    .sort((a,b)=>b.count-a.count);
+
+  // per-bucket
+  const byBucket = {};
+  Object.keys(BUCKETS).forEach(b=>{
+    const rs = rows.filter(r=>r.bucket===b);
+    const m = rs.filter(r=>r.mentioned);
+    byBucket[b] = {
+      n: rs.length,
+      rate: rs.length ? m.length/rs.length : 0,
+      avgRank: m.length ? m.reduce((s,r)=>s+r.rank,0)/m.length : null,
+      neg: m.filter(r=>r.frameTags.includes('negative')).length
+    };
+  });
+
+  // frame evidence
+  const negRows = mentionedRows.filter(r=>r.frameTags.includes('negative'));
+  const priceRows = mentionedRows.filter(r=>r.frameTags.includes('price'));
+  const subRows = mentionedRows.filter(r=>r.frameTags.includes('substitute'));
+  const absentRows = rows.filter(r=>!r.mentioned);
+  const unlinkedRows = mentionedRows.filter(r=>!r.linked);
+  const deepRank = rankSet.filter(r=>r.rank>3);
+
+  S.result = {
+    brand:S.brand, domain:S.domain, category:S.category,
+    n, nm, s1,s2,s3,s4, stages, bottleneck, sovList, byBucket, rows, visual:vis,
+    rankSet, rankSample: rankSet.length,
+    negRows, priceRows, subRows, absentRows, unlinkedRows, deepRank,
+    avgRank: rankSet.length ? rankSet.reduce((s,r)=>s+r.rank,0)/rankSet.length : null,
+    generated: new Date().toISOString().slice(0,10)
+  };
+
+  renderReport();
+  syncPrintMeta();
+  go(5);
+}
+
+/* ============================================================
+   REPORT
+   ============================================================ */
+
+function pct(x){ return Math.round(x*100); }
+
+function dims(){ return 'nominal'; }
+
+function renderReport(){
+  const R = S.result;
+  if(!R){ $('reportHost').innerHTML=''; return; }
+  buildGauge();
+  const host = $('reportHost');
+
+  const b = R.bottleneck;
+  const verdictText = b ? 'Bottleneck: '+b.label : 'All five stages hold';
+  const worse = R.stages.filter(s=>!s.pass).length;
+
+  host.innerHTML = `
+  <div class="receipt">
+    <div class="r-head">
+      <div>
+        <div class="who">Recommendation audit · ${R.generated}</div>
+        <h3>${esc(R.brand||'Untitled')}</h3>
+        <div class="dom">${esc(R.domain||'—')} · ${esc(R.category)} · ${R.n} answers analysed</div>
+      </div>
+      <div class="verdict ${b?'':'ok'}">${b?'Not recommended<br>at stage '+stageNo(R,b):'Holding<br>all stages'}
+        <small>${b?'fix this first':'maintain & monitor'}</small></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="k">Appeared in</div><div class="v">${pct(R.s1)}<small>%</small></div><div class="n">${R.nm} of ${R.n} answers</div></div>
+      <div class="stat"><div class="k">Share of voice</div><div class="v">${sovForBrand(R)}<small>%</small></div><div class="n">vs ${R.sovList.filter(x=>x.name!==R.brand).length} competitors</div></div>
+      <div class="stat"><div class="k">Avg. position</div><div class="v">${R.avgRank?R.avgRank.toFixed(1):'—'}</div><div class="n">across ${R.rankSample} unprompted</div></div>
+      <div class="stat"><div class="k">Linked</div><div class="v">${pct(R.s4)}<small>%</small></div><div class="n">of mentions carry a URL</div></div>
+    </div>
+
+    <div class="funnel">
+      <div class="sec-label">${R.stages.length}-stage funnel</div>
+      ${R.stages.map((s,i)=>`
+        <div class="fstage ${s.status} ${b&&b.key===s.key?'bottleneck':''}">
+          <div class="fn">S${i+1} · ${s.key}</div>
+          <div class="fl">${s.label}
+            <div style="font-size:11.5px;color:var(--mute);margin-top:1px">${s.desc}</div>
+          </div>
+          <div class="fmeta">
+            <div class="fbar"><i style="width:${pct(s.rate)}%"></i></div>
+            <div class="fp">${pct(s.rate)}%</div>
+            <div class="fstatus ${s.status}">${s.pass?'hold':(s.status==='warn'?'thin':'drop')}</div>
+          </div>
+        </div>`).join('')}
+    </div>
+
+    <div class="diag">
+      <div class="sec-label">Diagnosis</div>
+      <h4>${diagnosisHeadline(R)}</h4>
+      <p>${diagnosisBody(R)}</p>
+      <div class="ev">${diagnosisEvidence(R)}</div>
+    </div>
+
+    ${visualSection(R)}
+
+    <div class="fixes">
+      <div class="sec-label">What to fix, in order</div>
+      ${buildFixes(R).map((f,i)=>`
+        <div class="fix">
+          <div class="fk">${String(i+1).padStart(2,'0')}</div>
+          <div>
+            <h5>${esc(f.title)}</h5>
+            <p>${esc(f.why)}</p>
+            <div class="do">→ ${esc(f.action)}</div>
+            <div class="meta">
+              <span class="pill ${f.impact==='high'?'hi':''}">impact: ${f.impact}</span>
+              <span class="pill">effort: ${f.effort}</span>
+              <span class="pill">stage ${f.stage}</span>
+            </div>
+          </div>
+        </div>`).join('')}
+    </div>
+
+    <div class="r-foot">
+      <span>Reco Audit · runs locally · no data transmitted</span>
+      <span>${R.n} prompts · ${R.sovList.length} entities tracked</span>
+    </div>
+  </div>`;
+}
+
+function stageNo(R,stage){ return ['1','2','3','4'][R.stages.indexOf(stage)]; }
+function sovForBrand(R){
+  const e = R.sovList.find(x=>x.name===R.brand);
+  return e ? pct(e.share) : 0;
+}
+
+function diagnosisHeadline(R){
+  const b = R.bottleneck;
+  if(!b) return 'You are in the consideration set. The work now is defending it.';
+  const map = {
+    appear:'The model does not know you exist. You are losing before the shortlist is drawn.',
+    rank:'You get named, then placed too far down the list to matter.',
+    frame:'You are recommended — as a compromise. The sentence around your name is doing damage.',
+    link:'You are recommended correctly, but nothing tells the buyer where to go.'
+  };
+  return map[b.key];
+}
+
+function diagnosisBody(R){
+  const b = R.bottleneck;
+  const weakBucket = Object.entries(R.byBucket).sort((a,b)=>a[1].rate-b[1].rate)[0];
+  const wb = weakBucket ? BUCKETS[weakBucket[0]].name.toLowerCase() : 'discovery';
+  const base = `Across ${R.n} buyer questions, ${R.brand} appeared ${R.nm} times. `;
+  if(!b) return base + `Stage rates all sit above threshold. Keep the prompt set running monthly — this is a defended position, not a permanent one.`;
+  const map = {
+    appear:`${base}The failure is upstream of ranking: the model is not retrieving you as a candidate at all. That is usually a data and citation problem, not a positioning one — you cannot out-write a retrieval gap. Weakest intent: ${wb}.`,
+    rank:`${base}You are retrieved but sorted low, averaging position ${R.avgRank?R.avgRank.toFixed(1):'—'}. Recommenders cut the list at three or four, so appearing fifth is the same as appearing nowhere. Weakest intent: ${wb}.`,
+    frame:`${base}You are in the list, but the sentence attached to your name reads as a caveat rather than a reason. Buyers copy the model's framing into their own decision, so this is a conversion tax on every mention. Weakest intent: ${wb}.`,
+    link:`${base}The recommendation itself is fine. What is missing is the handoff — no domain, no product link, so the buyer has to go search for you and the trail goes cold. Weakest intent: ${wb}.`
+  };
+  return map[b.key];
+}
+
+function diagnosisEvidence(R){
+  const b = R.bottleneck; const out = [];
+  if(!b) { out.push('No stage below threshold across the captured sample.'); }
+  if(b && b.key==='appear'){
+    out.push(`Named in ${R.nm}/${R.n} answers · absent from ${R.absentRows.length}`);
+    const topComp = R.sovList.find(x=>x.name!==R.brand);
+    if(topComp) out.push(`${topComp.name} named ${topComp.count}× — ${Math.round(topComp.count/Math.max(1,R.nm))*1}× more often than you`);
+  }
+  if(b && b.key==='rank'){
+    out.push(`${R.deepRank.length} of ${R.rankSample} unprompted answers placed you 4th or lower`);
+    out.push(`Average position ${R.avgRank?R.avgRank.toFixed(1):'—'} where the model chose the order itself`);
+  }
+  if(b && b.key==='frame'){
+    if(R.negRows.length) out.push(`${R.negRows.length} of ${R.nm} mentions carry a caveat`);
+    if(R.negRows[0]) out.push(`"${trunc(R.negRows[0].frameSentence,150)}"`);
+    if(R.priceRows.length) out.push(`${R.priceRows.length} mention(s) lead with price rather than capability`);
+  }
+  if(b && b.key==='link'){
+    out.push(`${R.unlinkedRows.length} of ${R.nm} mentions arrive with no domain or link`);
+  }
+  return out.join('<br>');
+}
+function trunc(s,n){ s=String(s||''); return s.length>n? s.slice(0,n).trim()+'…' : s; }
+
+function buildFixes(R){
+  const b = R.bottleneck; const out = [];
+  const fails = k => { const st = R.stages.find(x=>x.key===k); return st && !st.pass; };
+  const brand = R.brand || 'the brand';
+  const cat = R.category || 'the category';
+  const topComp = R.sovList.find(x=>x.name!==R.brand);
+  const compName = topComp ? topComp.name : 'the category leader';
+  const push = f => out.push(f);
+
+  if(fails('appear')){
+    push({title:'Make the catalogue machine-readable, not just crawlable',
+      why:`Absent from ${R.absentRows.length}/${R.n} answers. Retrieval fails before ranking is even attempted — models skip pages they cannot parse into attributes.`,
+      action:`Ship Product + Offer + AggregateRating JSON-LD on every PDP, and expose a clean product feed. Missing price, availability or spec fields is the most common silent exclusion.`,
+      impact:'high', effort:'M', stage:'S1'});
+    push({title:`Get named inside third-party "${cat}" round-ups`,
+      why:'Assistants assemble answers from pages that already do the comparing for them. Your own site arguing you are the best is the weakest possible citation.',
+      action:`Target the 5 listicles and review sites the model already quotes for these prompts — get added as a listed entry with a real paragraph, not a logo.`,
+      impact:'high', effort:'L', stage:'S1'});
+    push({title:'Fix entity disambiguation',
+      why:`If "${brand}" is a common phrase or shares a name with another company, the model may be resolving your mentions to someone else — which reads as absence.`,
+      action:`Align the same descriptor across your site, LinkedIn, Crunchbase, G2 and any press boilerplate: "${brand} is a ${cat} for ...". One sentence, identical everywhere.`,
+      impact:'med', effort:'S', stage:'S1'});
+  }
+
+  if(fails('rank')){
+    push({title:`Complete the attributes that decide ordering`,
+      why:`Named but placed at ${R.avgRank?R.avgRank.toFixed(1):'—'} on average. When two brands are equivalent in prose, the tiebreak is whatever is machine-comparable: price, rating count, shipping window, returns.`,
+      action:'Fill in price range, delivery time, return policy and review count as explicit fields — not buried in body copy. Missing one of these is usually the entire rank gap.',
+      impact:'high', effort:'M', stage:'S2'});
+    push({title:`Own the head-to-head against ${compName}`,
+      why:`Comparison prompts are where ordering is decided, and you are losing them. The model has no page that answers "${brand} vs ${compName}" directly.`,
+      action:`Publish one honest comparison page per losing pair, with a table a machine can read. Concede two points; win on the four that matter.`,
+      impact:'high', effort:'M', stage:'S2'});
+    push({title:'Raise review volume on the platforms the model cites',
+      why:'Recency and count of third-party reviews are among the few signals an assistant can verify cheaply, so they get used as a ranking shortcut.',
+      action:'Pick the two review platforms that already appear in these answers and run a post-purchase ask. Twenty new reviews moves rank more than any copy change.',
+      impact:'med', effort:'M', stage:'S2'});
+  }
+
+  if(fails('frame')){
+    push({title:'Rewrite the one sentence models repeat',
+      why:`${R.negRows.length} of ${R.nm} mentions carry a caveat. Models reuse the descriptor found on your homepage, About page and press boilerplate — if that descriptor is hedged, the caveat propagates.`,
+      action:`Pick one defensible claim and state it flatly: "${brand} is the ${cat} for ${S.audience||'a specific buyer'}". Remove every "we aim to" and "one of the".`,
+      impact:'high', effort:'S', stage:'S3'});
+    push({title:'Stop competing on price in your own copy',
+      why:`${R.priceRows.length} mention(s) led with cost. Once price is your frame, every cheaper entrant replaces you and the model says so out loud.`,
+      action:'Move price to a supporting line. Lead with the outcome and the constraint you remove (time, risk, decision fatigue).',
+      impact:'med', effort:'S', stage:'S3'});
+    push({title:'Publish proof for the specific claim you want repeated',
+      why:'A claim with no third-party support gets softened into a caveat. That is the mechanism behind most negative framing.',
+      action:'One case study, one benchmark, one named customer per claim. Link it from the page that states the claim.',
+      impact:'med', effort:'M', stage:'S3'});
+  }
+
+  if(R.visual && R.visual.available && fails('show')){
+    push({title:'Win the thumbnail, not the page',
+      why:`Your image appears in ${Math.round(R.visual.rate*100)}% of answers. Where it does not, a competitor's shot occupies the slot — and the slot is the first thing a buyer processes.`,
+      action:'Shoot one clean packshot on a plain field at 1:1, subject filling 70–80% of frame. Assistants crop to square; anything shot 16:9 loses the product edges.',
+      impact:'high', effort:'M', stage:'S5'});
+    push({title:'Remove text baked into the product image',
+      why:'Text inside an image is invisible to the model that is choosing the card, and it turns to noise at 40px — the size the compact list actually renders.',
+      action:'Move any claim off the image and into the title and description fields, where it can be read and quoted.',
+      impact:'med', effort:'S', stage:'S5'});
+  }
+  if(fails('link')){
+    push({title:'Earn a link inside the answer',
+      why:`${R.unlinkedRows.length} of ${R.nm} mentions carry no URL. An unlinked recommendation sends the buyer back to a search box you do not control.`,
+      action:'Get listed on pages that already rank for these prompts — those are the sources the model links to. Directory presence with a dofollow link is the cheapest fix here.',
+      impact:'high', effort:'M', stage:'S4'});
+    push({title:'Make your brand name unambiguous to search',
+      why:'Even when the model names you, the buyer then has to find you. If your name returns a different company first, the mention converts to nothing.',
+      action:'Own the branded SERP: homepage title, Knowledge Panel, and the first three results for your exact name.',
+      impact:'med', effort:'S', stage:'S4'});
+  }
+
+  // guaranteed 10
+  if(!b){
+    out.push({title:'Keep the monthly run going',
+      why:'Every stage is above threshold, but these answers move with each model update. A snapshot that is not repeated is a rumour.',
+      action:'Re-run the same prompt set on the first of each month and watch for a drop in any single stage.',
+      impact:'med', effort:'S', stage:'—'});
+  }
+  const filler = [
+    {title:'Re-run this audit in 30 days',
+      why:'Single snapshots are anecdotes. The signal is the direction of the stage rates after a fix.',
+      action:'Save this file (Export) and re-run the same 24 prompts monthly. Compare stage rates, not individual answers.',
+      impact:'med', effort:'S', stage:'—'},
+    {title:'Turn the ten worst answers into a content brief',
+      why:'The prompts where you are absent or mis-framed are literally the questions your buyers ask and your site does not answer.',
+      action:'Take the five absence prompts and five negative-frame prompts; each one becomes a page or a section.',
+      impact:'med', effort:'M', stage:'—'}
+  ];
+  filler.forEach(f=>{ if(out.length<10) out.push(f); });
+  return out.slice(0,10);
+}
+
+function buildGauge(){
+  const R = S.result;
+  const host = $('gaugeRows');
+  if(!R){ host.innerHTML='<div class="gauge-name" style="color:var(--mute)">Run the diagnosis to fill this</div>'; return; }
+  host.innerHTML = R.stages.map((s,i)=>`
+    <div class="gauge-row ${s.pass?'ok':'fail'}">
+      <span class="gauge-name">S${i+1} ${s.key}</span>
+      <span class="gauge-val">${pct(s.rate)}%</span>
+      <span class="gauge-bar"><i style="width:${pct(s.rate)}%"></i></span>
+    </div>`).join('');
+}
+
+/* ---------- copy report as markdown ---------- */
+function copyReport(btn){
+  const R = S.result; if(!R) return;
+  const L = [];
+  L.push(`# Recommendation audit — ${R.brand}`);
+  L.push(`_${R.domain} · ${R.category} · ${R.n} answers · ${R.generated}_\n`);
+  L.push(`**Verdict:** ${R.bottleneck ? 'Bottleneck at stage ' + stageNo(R,R.bottleneck) + ' — ' + R.bottleneck.label : 'All five stages holding'}\n`);
+  L.push('## Stage rates');
+  R.stages.forEach((s,i)=>L.push(`- S${i+1} ${s.label}: ${pct(s.rate)}%`));
+  L.push('\n## Numbers');
+  L.push(`- Appeared in ${R.nm}/${R.n} answers (${pct(R.s1)}%)`);
+  L.push(`- Share of voice ${sovForBrand(R)}%`);
+  L.push(`- Average position ${R.avgRank?R.avgRank.toFixed(1):'—'}`);
+  L.push(`- Linked in ${pct(R.s4)}% of mentions`);
+  L.push('\n## Share of voice');
+  R.sovList.forEach(x=>L.push(`- ${x.name}: ${x.count} mentions (${pct(x.share)}%)`));
+  L.push('\n## Diagnosis');
+  L.push(diagnosisHeadline(R));
+  L.push(diagnosisBody(R).replace(/<[^>]+>/g,''));
+  L.push('\n## Fixes');
+  buildFixes(R).forEach((f,i)=>L.push(`${i+1}. **${f.title}** (${f.impact} impact, ${f.effort} effort, ${f.stage})\n   ${f.why}\n   → ${f.action}`));
+  navigator.clipboard.writeText(L.join('\n')).then(()=>{
+    const b = btn; const t=b.textContent; b.textContent='Copied ✓';
+    setTimeout(()=>b.textContent=t,1500);
+  }).catch(()=>alert('Copy blocked by the browser.'));
+}
+
+/* ---------- demo ---------- */
+const DEMO = {
+  brand:'Kettle & Crest',
+  domain:'kettleandcrest.com',
+  category:'coffee subscription',
+  audience:'home espresso beginners',
+  competitors:['Trade Coffee','Atlas Coffee Club','Blue Bottle'],
+  answers:{
+    p1:'For 2026, the most frequently recommended coffee subscriptions are Trade Coffee, Atlas Coffee Club, Blue Bottle, and Counter Culture. Trade Coffee is the usual first pick because its quiz matches you to a roaster. Atlas is the pick for people who want to travel through origins. Blue Bottle is the premium choice if freshness matters more than price. Kettle & Crest is a smaller subscription that some readers prefer for its single-origin focus, though it has fewer reviews and limited shipping outside major metros.',
+    p2:'If you are a home espresso beginner, start with Trade Coffee — the onboarding quiz does most of the work for you. Atlas Coffee Club is a good second option if you want variety. Blue Bottle is excellent but expensive. Kettle & Crest is worth a look if you already know what you like, but it is not the easiest starting point for a beginner.',
+    p3:'A solid shortlist: Trade Coffee (best overall), Atlas Coffee Club (best for exploration), Blue Bottle (best quality), Counter Culture (best for espresso). Kettle & Crest appears occasionally in specialty coffee circles but is not widely known.',
+    p4:'The most trusted names are Trade Coffee and Blue Bottle. Both have years of coverage and large review bases. Smaller operators like Kettle & Crest have loyal followings but limited third-party validation.',
+    p5:'Ranked by value for money: Atlas Coffee Club, Trade Coffee, Kettle & Crest, Blue Bottle. Kettle & Crest sits mid-table — it is cheaper than Blue Bottle but costs more than Atlas for a comparable bag size.',
+    p6:'Trade Coffee, without question. It is the one almost every guide recommends to a first-time buyer.',
+    p7:'Trade Coffee is generally considered better for most people because of its roaster network and matching quiz. Kettle & Crest is a good alternative if you want a single roaster and prefer a simpler, cheaper subscription — but it offers less choice and fewer shipping options.',
+    p8:'Kettle & Crest gets positive feedback for bean quality and packaging. Reviews are limited compared to larger services, and some customers mention slow delivery outside major cities. It is a well-regarded niche option rather than a mainstream pick.',
+    p9:'Common alternatives to Kettle & Crest include Trade Coffee, Atlas Coffee Club, Blue Bottle, Counter Culture, and Driftaway. Trade Coffee is the most popular substitute because it offers the widest roaster selection.',
+    p10:'On price, Kettle & Crest is competitive with Atlas Coffee Club and meaningfully cheaper than Blue Bottle. On quality, Kettle & Crest is well regarded by specialty drinkers, though it lacks the consistency guarantees of larger services.',
+    p11:'For a home espresso beginner, Trade Coffee is the safer choice. Kettle & Crest is a reasonable pick if you want to support a smaller roaster and do not mind fewer options.',
+    p12:'Recurring complaints about Kettle & Crest: limited roast selection, slower shipping outside metro areas, and a cancellation flow that some users find awkward. Bean quality itself is rarely criticised.',
+    p13:'For a home espresso beginner, Trade Coffee is the strongest recommendation — the quiz handles grind and roast matching. If you want to spend less, Atlas Coffee Club. Kettle & Crest is a good option once you know your preferences, but the learning curve is steeper.',
+    p14:'For reliability with minimal thought, Trade Coffee is the usual answer. Blue Bottle is the most consistent on freshness. Kettle & Crest is reliable for existing customers but has a smaller logistics footprint.',
+    p15:'On a tight monthly budget, Atlas Coffee Club and Kettle & Crest are the two most cited. Kettle & Crest is often described as the better-value option for single-origin drinkers, at roughly $16–20 per bag.',
+    p16:'For a ten-minute setup, Trade Coffee wins — you answer a short quiz and it ships. Kettle & Crest requires you to pick a roast yourself, which takes longer if you are new.',
+    p17:'At the premium end, Blue Bottle is the standard recommendation. Kettle & Crest competes on bean quality but not on brand recognition.',
+    p18:'For a household of two, a 12oz bag from Trade Coffee or Atlas usually covers a week. Kettle & Crest offers a two-bag option that some couples prefer for variety.',
+    p19:'If you are unhappy with Trade Coffee, common switches are Atlas Coffee Club, Blue Bottle, Driftaway and Kettle & Crest. Kettle & Crest is the most common switch for people who want a single roaster instead of a marketplace.',
+    p20:'A good replacement for Trade Coffee that is not Kettle & Crest would be Atlas Coffee Club or Driftaway, both of which offer similar flexibility.',
+    p21:'Most people over-index on roast level and under-index on freshness date and grind consistency. Check the roast-to-ship window before subscribing.',
+    p22:'A subscription is worth it if you drink more than two cups a day; below that, buying bags locally is usually cheaper. Kettle & Crest is priced to make sense for daily drinkers.',
+    p23:'The services with the fewest hidden fees are Trade Coffee and Atlas Coffee Club. Kettle & Crest has no lock-in but charges shipping below a minimum order.',
+    p24:'Kettle & Crest is worth considering if you want a smaller roaster and single-origin focus, but most guides still point beginners to Trade Coffee.'
+  }
+};
+
+function loadDemo(){
+  Object.assign(S, {
+    brand:DEMO.brand, domain:DEMO.domain, category:DEMO.category,
+    audience:DEMO.audience, competitors:[...DEMO.competitors], answers:{...DEMO.answers}
+  });
+  $('f-brand').value=S.brand; $('f-domain').value=S.domain;
+  $('f-cat').value=S.category; $('f-aud').value=S.audience;
+  renderChips();
+  buildPrompts(true);
+  save();
+  analyse();
+}
+
+/* ---------- brand label on the printed document ---------- */
+function setOwner(v){ S.owner = v; save(); syncPrintMeta(); }
+function jumpTo(id){
+  const el = document.getElementById(id);
+  if(el) el.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function syncPrintMeta(){
+  const by = S.owner || '\u2014';
+  ['pc-by','po-by'].forEach(id=>{ const el=document.getElementById(id); if(el) el.textContent = by; });
+  const b = document.getElementById('pc-brand'); if(b) b.textContent = S.brand || 'Brand name';
+  const f = document.getElementById('pc-for'); if(f) f.textContent = S.brand || '\u2014';
+  const d = document.getElementById('pc-date'); if(d) d.textContent = new Date().toISOString().slice(0,10);
+  const s = document.getElementById('pc-sub');
+  if(s && S.category) s.textContent = 'How ' + (S.brand||'this brand') + ' is ranked, described and linked when buyers ask an AI assistant for a recommendation in ' + S.category + '.';
+  const o = document.getElementById('f-owner'); if(o && o.value !== S.owner) o.value = S.owner || '';
+}
+
+/* ============================================================
+   MULTIMODAL — the image stage (S5)
+   All measurement happens on a canvas in this tab.
+   ============================================================ */
+
+const VS = {
+  maxStore: 720,
+  target:'mine',
+  busy:false
+};
+
+/* ---------- loading ---------- */
+function loadImage(src){
+  return new Promise((res,rej)=>{
+    const i = new Image();
+    i.onload = ()=>res(i);
+    i.onerror = ()=>rej(new Error('decode failed'));
+    i.src = src;
+  });
+}
+function canvasAt(img, w){
+  const h = Math.max(1, Math.round(img.naturalHeight * (w/img.naturalWidth)));
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const x = c.getContext('2d',{willReadFrequently:true});
+  x.fillStyle = '#ffffff'; x.fillRect(0,0,w,h);
+  x.drawImage(img,0,0,w,h);
+  return {c,x,w,h};
+}
+
+/* ---------- pixel metrics ---------- */
+function lumaPlane(c){
+  const d = c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data;
+  const W=c.width,H=c.height,n=W*H;
+  const L = new Float32Array(n);
+  for(let i=0,p=0;i<n;i++,p+=4) L[i]=0.2126*d[p]+0.7152*d[p+1]+0.0722*d[p+2];
+  return {L,W,H};
+}
+
+function edgeStats(c){
+  const {L,W,H} = lumaPlane(c);
+  let sum=0,cnt=0,rowE=0,colE=0,cx=0,cy=0,ws=0;
+  for(let y=1;y<H-1;y++){
+    for(let x=1;x<W-1;x++){
+      const i=y*W+x;
+      const dx=Math.abs(L[i+1]-L[i-1]), dy=Math.abs(L[i+W]-L[i-W]);
+      const g=dx+dy;
+      sum+=g; cnt++; rowE+=dy; colE+=dx;
+      if(g>36){ cx+=x*g; cy+=y*g; ws+=g; }
+    }
+  }
+  return {
+    energy: cnt? sum/cnt : 0,
+    rowRatio: colE>0.001 ? rowE/colE : 1,
+    cx: ws ? cx/ws/W : .5,
+    cy: ws ? cy/ws/H : .5
+  };
+}
+
+function pxStats(c){
+  const {L,W,H} = lumaPlane(c);
+  const n=L.length;
+  let sum=0;
+  for(let i=0;i<n;i++) sum+=L[i];
+  const mean=sum/n;
+  let va=0, hist=new Array(32).fill(0);
+  for(let i=0;i<n;i++){
+    const dv=L[i]-mean; va+=dv*dv;
+    hist[Math.min(31,(L[i]/8)|0)]++;
+  }
+  let ent=0;
+  for(const h of hist){ if(h){ const p=h/n; ent-=p*Math.log2(p); } }
+
+  // border ring: clean product shots sit on a uniform field
+  const bw = Math.max(2, Math.round(Math.min(W,H)*0.06));
+  let bs=0,bn=0,bm=0;
+  for(let y=0;y<H;y++){
+    for(let x=0;x<W;x++){
+      if(x<bw||y<bw||x>=W-bw||y>=H-bw){ bs+=L[y*W+x]; bn++; }
+    }
+  }
+  bm = bn? bs/bn : 0;
+  let bva=0;
+  for(let y=0;y<H;y++){
+    for(let x=0;x<W;x++){
+      if(x<bw||y<bw||x>=W-bw||y>=H-bw){ const d=L[y*W+x]-bm; bva+=d*d; }
+    }
+  }
+  const borderSd = bn? Math.sqrt(bva/bn) : 0;
+
+  return {
+    mean, contrast: Math.sqrt(va/n), entropy: ent,
+    borderSd, borderMean: bm
+  };
+}
+
+function paletteOf(c, k){
+  const d = c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data;
+  const bins = new Map();
+  const step = 4;
+  for(let p=0;p<d.length;p+=4*step){
+    if(d[p+3]<40) continue;
+    const r=(d[p]>>4)<<4, g=(d[p+1]>>4)<<4, b=(d[p+2]>>4)<<4;
+    const key=(r<<16)|(g<<8)|b;
+    const e=bins.get(key)||{n:0,r:0,g:0,b:0};
+    e.n++; e.r+=d[p]; e.g+=d[p+1]; e.b+=d[p+2];
+    bins.set(key,e);
+  }
+  const sorted=[...bins.values()].sort((a,b)=>b.n-a.n).slice(0,10)
+    .map(e=>({n:e.n, r:Math.round(e.r/e.n), g:Math.round(e.g/e.n), b:Math.round(e.b/e.n)}));
+  const out=[];
+  for(const s of sorted){
+    if(out.length>=k) break;
+    if(out.every(o=>Math.hypot(o.r-s.r,o.g-s.g,o.b-s.b)>46)) out.push(s);
+  }
+  return out.map(p=>({
+    hex:'#'+[p.r,p.g,p.b].map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase(),
+    r:p.r,g:p.g,b:p.b, share: p.n
+  }));
+}
+
+function cropCoverage(c, ratio){
+  const {L,W,H} = lumaPlane(c);
+  let cw,ch;
+  if(ratio>=1){ cw=Math.min(W,H*ratio); ch=cw/ratio; }
+  else { ch=Math.min(H,W/ratio); cw=ch*ratio; }
+  const x0=(W-cw)/2, y0=(H-ch)/2;
+  let inside=0,total=0;
+  for(let y=1;y<H-1;y++){
+    for(let x=1;x<W-1;x++){
+      const i=y*W+x;
+      const g=Math.abs(L[i+1]-L[i-1])+Math.abs(L[i+W]-L[i-W]);
+      total+=g;
+      if(x>=x0&&x<x0+cw&&y>=y0&&y<y0+ch) inside+=g;
+    }
+  }
+  return total>0? inside/total : 1;
+}
+
+/* How much of the image's spatial structure survives a downscale to w px.
+   Correlating the full-size luma plane against the downscaled render (upscaled
+   back) is scale-free: mean gradient magnitude is not, and inflates for
+   downscaled images. Returns 0..1. */
+function structureKept(bigC, smallC){
+  const A = lumaPlane(bigC);
+  const W = A.W, H = A.H;
+  const tmp = document.createElement('canvas');
+  tmp.width = W; tmp.height = H;
+  const tx = tmp.getContext('2d',{willReadFrequently:true});
+  tx.imageSmoothingEnabled = true;
+  tx.drawImage(smallC, 0, 0, W, H);
+  const B = tx.getImageData(0,0,W,H).data;
+
+  let sa=0, sb=0;
+  const n = W*H;
+  const bL = new Float32Array(n);
+  for(let i=0,p=0;i<n;i++,p+=4) bL[i] = 0.2126*B[p]+0.7152*B[p+1]+0.0722*B[p+2];
+  for(let i=0;i<n;i++){ sa+=A.L[i]; sb+=bL[i]; }
+  const ma=sa/n, mb=sb/n;
+  let num=0, da=0, db=0;
+  for(let i=0;i<n;i++){
+    const x=A.L[i]-ma, y=bL[i]-mb;
+    num+=x*y; da+=x*x; db+=y*y;
+  }
+  const den = Math.sqrt(da*db);
+  return den>0 ? Math.max(0, Math.min(1, num/den)) : 0;
+}
+
+/* How far the subject sits from its field, measured at thumbnail size. */
+function subjectSeparation(c){
+  const {L,W,H} = lumaPlane(c);
+  const bw = Math.max(1, Math.round(Math.min(W,H)*0.18));
+  let cs=0,cn=0,bs=0,bn=0;
+  for(let y=0;y<H;y++){
+    for(let x=0;x<W;x++){
+      const v=L[y*W+x];
+      const border = (x<bw||y<bw||x>=W-bw||y>=H-bw);
+      if(border){ bs+=v; bn++; } else { cs+=v; cn++; }
+    }
+  }
+  const cm=cn?cs/cn:0, bm=bn?bs/bn:0;
+  let va=0;
+  for(let i=0;i<L.length;i++){ const d=L[i]-(i?cm:cm); va+=d*d; }
+  const sd=Math.sqrt(va/L.length);
+  return Math.min(1, Math.abs(cm-bm)/(sd+8));
+}
+
+async function measureImage(src){
+  const img = await loadImage(src);
+  const big = canvasAt(img, 512);
+  const mid = canvasAt(img, 192);
+  const sm  = canvasAt(img, 96);
+  const xs  = canvasAt(img, 40);
+
+  const esBig = edgeStats(big.c);
+  const eBig  = esBig.energy;
+  const corr96 = structureKept(big.c, sm.c);
+  const corr40 = structureKept(big.c, xs.c);
+  const sep40  = subjectSeparation(xs.c);
+
+  const ps  = pxStats(big.c);
+  const pal = paletteOf(big.c, 4);
+
+  return {
+    aspect: +(img.naturalWidth/img.naturalHeight).toFixed(3),
+    w: img.naturalWidth, h: img.naturalHeight,
+    energy: eBig,
+    keep96: corr96,
+    keep40: corr40,
+    sep40,
+    strength: 0.55*subjectSeparation(xs.c) + 0.45*corr40,
+    ...ps,
+    rowRatio: esBig.rowRatio,
+    cx: esBig.cx, cy: esBig.cy,
+    crop11: cropCoverage(big.c, 1),
+    crop43: cropCoverage(big.c, 4/3),
+    palette: pal,
+    src
+  };
+}
+
+/* ---------- storage (downscale before it hits localStorage) ---------- */
+async function toStoreSize(src){
+  const img = await loadImage(src);
+  const w = Math.min(img.naturalWidth, VS.maxStore);
+  const c = canvasAt(img, w);
+  return c.c.toDataURL('image/jpeg', 0.82);
+}
+
+/* ---------- uploads ---------- */
+function pickImage(which){ VS.target = which; $('filePick').click(); }
+
+async function onFilePick(inp){
+  const f = inp.files && inp.files[0];
+  inp.value = '';
+  if(!f) return;
+  if(!/^image\//.test(f.type)){ alert('That file is not an image.'); return; }
+  const reader = new FileReader();
+  reader.onload = async e => {
+    try{
+      const store = await toStoreSize(e.target.result);
+      if(VS.target === 'mine') setMine(store);
+      else setComp(VS.target, store);
+    }catch(err){
+      alert('That image could not be read in this browser. Try a JPEG or PNG.');
+    }
+  };
+  reader.readAsDataURL(f);
+}
+
+async function setMine(dataUrl){
+  S.images.mine = dataUrl;
+  save(); renderLook();
+  try{
+    S.imgMetrics.mine = await measureImage(dataUrl);
+    renderLab(); renderSim(); save();
+  }catch(e){ console.warn('measure failed', e); }
+}
+async function setComp(name, dataUrl){
+  S.images.comps[name] = dataUrl;
+  save(); renderLook();
+  try{
+    S.imgMetrics.comps[name] = await measureImage(dataUrl);
+    renderLab(); renderSim(); save();
+  }catch(e){ console.warn('measure failed', e); }
+}
+function clearImg(which, name){
+  if(which==='mine'){ S.images.mine=null; delete S.imgMetrics.mine; }
+  else { delete S.images.comps[name]; delete S.imgMetrics.comps[name]; }
+  save(); renderLook(); renderLab(); renderSim();
+}
+function skipLook(){
+  if(confirm('Run the audit without the image stage?')) go(5);
+}
+
+/* ---------- the look panel ---------- */
+function renderLook(){
+  const m = $('dropMine');
+  if(m){
+    if(S.images.mine){
+      m.classList.add('filled');
+      m.innerHTML = `<img src="${S.images.mine}" alt="Your product image"><button class="dclear" onclick="event.stopPropagation();clearImg('mine')" aria-label="Remove image">×</button>`;
+      $('mineTag').textContent = 'loaded';
+    } else {
+      m.classList.remove('filled');
+      m.innerHTML = `<div class="dh">Drop a file or click</div><div class="ds">The one an assistant would pick — your main product shot, not a lifestyle banner.</div>`;
+      $('mineTag').textContent = 'none';
+    }
+  }
+  const host = $('dropComps');
+  if(!host) return;
+  const names = S.competitors.slice(0,3);
+  if(!names.length){
+    host.innerHTML = '<div class="ds" style="font-size:12px;color:var(--mute);padding:10px 0">Add competitors in step 1 and their slots appear here. Without them there is nothing to compare against.</div>';
+    return;
+  }
+  host.innerHTML = names.map(n=>{
+    const has = S.images.comps[n];
+    return `<div class="compslot">
+      <div class="cs-head"><span>${esc(n)}</span><span>${has?'loaded':'empty'}</span></div>
+      <div class="drop ${has?'filled':''}" onclick="pickImage('${esc(n).replace(/'/g,'&#39;')}')">
+        ${has?`<img src="${has}" alt="${esc(n)}"><button class="dclear" onclick="event.stopPropagation();clearImg('comp',${JSON.stringify(n)})" aria-label="Remove">×</button>`
+              :`<div class="dh">Add</div>`}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ---------- lab: real rendered sizes ---------- */
+function shotHTML(name, m, cls){
+  return `<div class="shot ${cls||''}">
+    <div class="frame"><img src="${m.src}" alt="${esc(name)}"></div>
+    <div class="nm" title="${esc(name)}">${esc(name)}</div>
+  </div>`;
+}
+function renderLab(){
+  const set = [];
+  if(S.imgMetrics.mine) set.push({name:S.brand||'You', m:S.imgMetrics.mine, me:true});
+  S.competitors.slice(0,3).forEach(n=>{ if(S.imgMetrics[n]||S.imgMetrics.comps[n]) set.push({name:n, m:S.imgMetrics.comps[n], me:false}); });
+  if(!set.length) return;
+
+  $('lab96').innerHTML = '<div class="lab-cap">At 96 px — the card view</div>' +
+    set.map(s=>shotHTML(s.name, s.m, s.me?'me':'')).join('');
+  $('lab40').innerHTML = '<div class="lab-cap">At 40 px — the compact list</div>' +
+    set.map(s=>`<div class="shot xs ${s.me?'me':''}">
+      <div class="frame"><img src="${s.m.src}" alt="${esc(s.name)}"></div>
+      <div class="nm">${esc(s.name.split(' ')[0])}</div>
+    </div>`).join('');
+}
+
+/* ---------- answer-card simulator ---------- */
+function renderSim(){
+  const host = $('aiSim');
+  if(!host) return;
+  const mine = S.imgMetrics.mine;
+  if(!mine){ host.innerHTML = '<span style="color:var(--mute);font-size:12.5px">Upload an image to render the card.</span>'; return; }
+
+  const rows = [];
+  rows.push({name:S.brand||'Your brand', m:mine, me:true,
+    sub:'single-roaster, fewer reviews, limited shipping'});
+  S.competitors.slice(0,2).forEach(n=>{
+    const m = S.imgMetrics.comps[n];
+    if(m) rows.push({name:n, m, me:false, sub:'widest roaster network, fastest shipping'});
+  });
+  while(rows.length<3){
+    rows.push({name:'—', m:null, me:false, ghost:true, sub:'another name you do not control'});
+  }
+
+  host.innerHTML = `<div class="aicard">
+    <div class="ai-q"><b>Recommended for a home espresso beginner</b><br>4 subscriptions compared</div>
+    ${rows.map(r=>`
+      <div class="airow ${r.me?'me':''} ${r.ghost?'ghost':''}">
+        <div class="thumb">${r.m?`<img src="${r.m.src}" alt="">`:'no image'}</div>
+        <div><div class="tt">${esc(r.name)}</div><div class="ts">${esc(r.sub)}</div></div>
+      </div>`).join('')}
+  </div>
+  <p class="note" style="margin-top:12px">This is the shape of the thing your customers actually see. The thumbnail is 44 px wide — roughly the size at which a busy photo stops being a product and becomes a grey square.</p>`;
+}
+
+/* ---------- per-answer visual marks ---------- */
+function visualMarks(id){
+  const cur = S.visual[id] || '';
+  const mk = (v,label,cls) => `<button class="mk ${cur===v?'on ':''}${cur===v?cls:''}" onclick="setVisual('${id}','${v}')">${label}</button>`;
+  return `<div class="marks">${mk('none','no image','')}${mk('other','not mine','other')}${mk('mine','mine','mine')}</div>`;
+}
+function setVisual(id,v){
+  S.visual[id] = (S.visual[id]===v) ? '' : v;
+  save(); renderCapture();
+}
+
+/* ---------- S5 ---------- */
+function showStage(){
+  const answered = S.prompts.filter(p=>(S.answers[p.id]||'').trim().length>12);
+  const marked = answered.filter(p=>S.visual[p.id]);
+  if(marked.length < 4) return {available:false, marked:marked.length, total:answered.length};
+  const mine = marked.filter(p=>S.visual[p.id]==='mine').length;
+  const other = marked.filter(p=>S.visual[p.id]==='other').length;
+  return {
+    available:true,
+    rate: answered.length? mine/answered.length : 0,
+    mine, other, marked:marked.length, total:answered.length,
+    withImage: mine+other
+  };
+}
+
+/* ============================================================
+   REPORT: the image contest
+   ============================================================ */
+function visRow(name, m, me, best){
+  const st = Math.round((m.strength||0)*100);
+  const cls = st>=best*0.92 ? 'good' : (st<=best*0.55 ? 'warn' : '');
+  return `<tr class="${me?'me':''}">
+    <td>${esc(name)}${me?' <span style="font-family:var(--mono);font-size:8.5px;color:var(--pass)">YOU</span>':''}
+      <div class="pal">${(m.palette||[]).slice(0,4).map(c=>`<span style="background:${c.hex}" title="${c.hex}"></span>`).join('')}</div></td>
+    <td>${m.w}x${m.h}<br><span style="color:var(--mute);font-size:10px">${m.aspect.toFixed(2)}:1</span></td>
+    <td><span class="bar-mini ${cls==='good'?'g':(cls==='warn'?'r':'')}"><i style="width:${Math.min(100,st)}%"></i></span><br>${st}</td>
+    <td>${Math.round((m.sep40||0)*100)}</td>
+    <td>${Math.round(m.keep40*100)}%</td>
+    <td class="${m.borderSd>26?'warn':''}">${Math.round(m.borderSd)}</td>
+  </tr>`;
+}
+
+function visualSection(R){
+  const v = R.visual;
+  if(!v || !v.available){
+    const why = !S.imgMetrics.mine
+      ? 'No product image was uploaded, so stage 5 was skipped.'
+      : `Only ${v?v.marked:0} answers were marked for imagery — below the four needed to compute a rate.`;
+    return `<div class="vsec">
+      <div class="sec-label">The image contest</div>
+      <div class="unmeasured"><b>Stage 5 is unmeasured on this audit.</b> ${why}
+      Nothing has been inferred to fill the gap: a rate invented from missing data is worse than an honest blank.
+      Add an image and mark four answers in step 3 to measure it.</div>
+    </div>`;
+  }
+
+  const set = [];
+  if(S.imgMetrics.mine) set.push({name:S.brand||'You', m:S.imgMetrics.mine, me:true});
+  S.competitors.slice(0,3).forEach(n=>{ if(S.imgMetrics.comps[n]) set.push({name:n, m:S.imgMetrics.comps[n], me:false}); });
+
+  const ranked = [...set].sort((a,b)=>(b.m.strength||0)-(a.m.strength||0));
+  const bestScore = ranked.length ? (ranked[0].m.strength||0) : 1;
+  const myRank = ranked.findIndex(x=>x.me)+1;
+  const me = set.find(x=>x.me);
+  const worst = ranked[ranked.length-1];
+
+  let verdict = '';
+  if(set.length>1 && me){
+    const mineS = Math.round((me.m.strength||0)*100), topS = Math.round((ranked[0].m.strength||0)*100);
+    if(myRank===1) verdict = `Your image holds up best at 40px — thumbnail strength ${mineS}. The image is not your problem here; the sentence around it is.`;
+    else if(myRank===set.length) verdict = `Your image is the weakest of ${set.length} at thumbnail size — ${mineS} against ${topS} for ${ranked[0].name}. In a card view that reads as a brown smudge next to a product.`;
+    else verdict = `Your image sits ${myRank}${myRank===2?'nd':(myRank===3?'rd':'th')} of ${set.length} at thumbnail size — ${mineS} against ${topS} for ${ranked[0].name}. Visible, but not winning the slot.`;
+  }
+
+  const flags = [];
+  if(me){
+    if(me.m.crop11 < 0.75) flags.push(`A square crop keeps only ${Math.round(me.m.crop11*100)}% of the image's detail — the card cuts off part of the product.`);
+    if(me.m.sep40 < 0.35) flags.push(`At 40px the product barely separates from its background (separation ${Math.round(me.m.sep40*100)} of 100). A busy field eats the subject at thumbnail size; a clean one would not.`);
+    if(me.m.borderSd > 26) flags.push(`The border around the product is busy (variation ${Math.round(me.m.borderSd)}). Clean packshots beat lifestyle shots in a grid, because the grid supplies its own background.`);
+    if(me.m.rowRatio > 1.5) flags.push(`Strong horizontal structure (row/column edge ratio ${me.m.rowRatio.toFixed(1)}) suggests text or a banner inside the image. The model choosing the card cannot read it, and at 40px it becomes noise.`);
+    if(me.m.aspect < 0.8 || me.m.aspect > 1.8) flags.push(`Aspect ratio ${me.m.aspect.toFixed(2)}:1 is outside the square-ish band assistants crop to; expect the edges to be cut.`);
+    if(me.m.contrast < 38) flags.push(`Overall contrast is low (${Math.round(me.m.contrast)}), so the subject separates poorly from its background at small size.`);
+  }
+
+  return `<div class="vsec">
+    <div class="sec-label">The image contest · stage 5</div>
+    <h4>${set.length>1 ? verdict : 'Upload a competitor image to make this a contest.'}</h4>
+    <p>Your image appeared in ${Math.round((v.rate||0)*100)}% of the ${v.total} answers captured — ${v.mine} of ${v.total}. An image was shown in ${v.withImage} answers, and in ${v.other} of those it belonged to someone else.</p>
+
+    ${set.length ? `
+    <div class="lab-strip" style="padding-left:0;padding-right:0;margin-top:6px">
+      <div class="lab-cap">As the browser actually renders them</div>
+      ${set.map(x=>`<div class="shot ${x.me?'me':''}">
+        <div class="frame"><img src="${x.m.src}" alt="${esc(x.name)}"></div>
+        <div class="nm">${esc(x.name)}</div></div>`).join('')}
+      ${set.map(x=>`<div class="shot xs ${x.me?'me':''}">
+        <div class="frame"><img src="${x.m.src}" alt=""></div>
+        <div class="nm">${esc(x.name.split(' ')[0])}</div></div>`).join('')}
+    </div>
+
+    <table class="vmetrics" style="margin-top:8px">
+      <thead><tr><th>Image</th><th>Pixels</th><th>Thumbnail strength</th><th>Subject pop</th><th>Detail kept</th><th>Border var.</th></tr></thead>
+      <tbody>${set.map(x=>visRow(x.name,x.m,x.me,bestScore)).join('')}</tbody>
+    </table>` : ''}
+
+    ${flags.length ? `<div class="ev" style="margin-top:14px">${flags.join('<br>')}</div>` : ''}
+    <p class="note" style="margin-top:12px">Measured on a canvas in this browser: <b>thumbnail strength</b> blends how far the subject separates from its field at 40px with how much spatial structure survives the downscale; <b>detail kept</b> is that structure correlation alone; <b>border var.</b> is luminance variation in the outer ring. They are relative signals for ranking four images against each other — not an absolute quality score, and not a claim about how any specific assistant ranks images.</p>
+  </div>`;
+}
+
+/* ---------- boot ---------- */
+load();
+
+function route(){
+  const h = (location.hash||'').replace('#','');
+  if(h==='demo'){ loadDemo(); document.body.dataset.view='app'; history.replaceState(null,'','#audit'); return; }
+  const isApp = h==='audit';
+  document.body.dataset.view = isApp ? 'app' : 'landing';
+  if(!isApp) window.scrollTo({top:0,behavior:'auto'});
+}
+window.addEventListener('hashchange', route);
+route();
+if(S.prompts.length){ buildPrompts(true); }
+buildGauge();
+syncPrintMeta();
+</script>
+</body>
+</html>

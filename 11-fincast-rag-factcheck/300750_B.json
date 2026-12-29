@@ -1,0 +1,10 @@
+{
+  "model": "session-llm@ (初步模拟)",
+  "temperature": "n/a",
+  "note": "非固定外部API模型；正式实验须替换为固定版本的 OpenAI 兼容接口",
+  "generated_at": "2026-12-05T18:51:18",
+  "mode": "B",
+  "factcard": "data/factcards/300750_宁德时代_宁德时代2026年半年度报告.json",
+  "latency_s": null,
+  "text": "宁德时代（300750）2026年半年报：上半年实现营业收入2769.17亿元[来源:revenue]，同比增长54.80%[来源:revenue]；归属于上市公司股东的净利润432.84亿元[来源:net_profit_attrib]，同比增长41.98%[来源:net_profit_attrib]。经营活动产生的现金流量净额602.17亿元[来源:operating_cashflow]，同比增长2.61%[来源:operating_cashflow]。基本每股收益9.51元[来源:eps_basic]，同比增长37.43%[来源:eps_basic]。加权平均净资产收益率12.08%[来源:roe_weighted]，较上年同期提升0.45个百分点[来源:roe_weighted]。期末总资产11388.81亿元[来源:total_assets]，较上年度末增长16.83%[来源:total_assets]；归属于上市公司股东的净资产3793.54亿元[来源:net_assets_attrib]。"
+}

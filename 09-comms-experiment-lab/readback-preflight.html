@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>READBACK — message preflight</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sheet:#0C2438;
+  --sheet-2:#0E2A41;
+  --panel:#0A1E2F;
+  --line:rgba(212,231,244,.14);
+  --line-2:rgba(212,231,244,.28);
+  --chalk:#E6EEF5;
+  --chalk-2:#A5BBCB;
+  --chalk-3:#6C8496;
+  --amber:#F0A63C;
+  --amber-soft:rgba(240,166,60,.13);
+  --hot:#FF7148;
+  --cool:#7FB3C8;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --cond:"IBM Plex Sans Condensed","Helvetica Neue",Arial,sans-serif;
+  --sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html{background:#081A28}
+html,body{margin:0;padding:0}
+body{
+  background-color:#0A2033;
+  background-image:
+    repeating-linear-gradient(90deg,rgba(212,231,244,.030) 0 1px,transparent 1px 72px),
+    repeating-linear-gradient(0deg,rgba(212,231,244,.030) 0 1px,transparent 1px 72px),
+    radial-gradient(1300px 820px at 74% -6%,#15425F 0%,rgba(12,36,56,0) 68%),
+    linear-gradient(180deg,#0B2336 0%,#081A28 100%);
+  background-repeat:repeat,repeat,no-repeat,no-repeat;
+  background-position:0 0,0 0,center top,center top;
+  background-size:auto,auto,auto,100% 100%;
+  color:var(--chalk);
+  font-family:var(--sans);
+  font-weight:400;
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+}
+::selection{background:var(--amber);color:var(--sheet)}
+
+/* ---------- drawing frame ---------- */
+.frame{position:fixed;inset:13px;border:1px solid var(--line);pointer-events:none;z-index:5}
+.frame i{position:absolute;background:var(--line-2)}
+.frame i.t{top:-5px;left:0;width:1px;height:9px}
+.frame i.b{bottom:-5px;left:0;width:1px;height:9px}
+.frame i.l{left:-5px;top:0;height:1px;width:9px}
+.frame i.r{right:-5px;top:0;height:1px;width:9px}
+
+.wrap{max-width:1460px;margin:0 auto;padding:40px 42px 46px}
+
+/* ---------- masthead ---------- */
+.masthead{display:flex;align-items:flex-end;justify-content:space-between;gap:32px;border-bottom:1px solid var(--line-2);padding-bottom:14px}
+.mark{display:flex;align-items:center;gap:13px}
+.mark .glyph{width:26px;height:26px;border:1px solid var(--amber);position:relative;flex:0 0 auto}
+.mark .glyph::before,.mark .glyph::after{content:"";position:absolute;background:var(--amber)}
+.mark .glyph::before{left:6px;right:6px;top:50%;height:1px}
+.mark .glyph::after{top:6px;bottom:6px;left:50%;width:1px}
+h1{font-family:var(--cond);font-weight:700;font-size:30px;letter-spacing:.22em;margin:0;line-height:1;text-transform:uppercase}
+.mark .sub{font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;color:var(--chalk-3);text-transform:uppercase;margin-top:5px}
+.mast-meta{display:flex;gap:26px;font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;color:var(--chalk-3);text-transform:uppercase}
+.mast-meta b{display:block;color:var(--chalk-2);font-weight:500;margin-top:5px;letter-spacing:.08em}
+
+/* ---------- thesis ---------- */
+.thesis{display:grid;grid-template-columns:1fr 300px;gap:48px;align-items:end;padding:30px 0 26px}
+.thesis h2{font-family:var(--cond);font-weight:600;font-size:clamp(30px,3.3vw,46px);line-height:1.04;letter-spacing:-.005em;margin:0;max-width:19ch}
+.thesis h2 em{font-style:normal;color:var(--amber)}
+.thesis p{margin:0;font-size:13px;line-height:1.72;color:var(--chalk-2);font-weight:300;border-left:1px solid var(--line-2);padding-left:18px}
+.thesis p b{color:var(--chalk);font-weight:500}
+
+/* ---------- workspace ---------- */
+.workspace{position:relative;display:grid;grid-template-columns:392px minmax(0,1fr);border:1px solid var(--line-2);background:rgba(9,26,39,.55)}
+
+.rail{display:none}
+@media (min-width:1081px){
+  .rail{display:flex;position:absolute;left:0;top:0;bottom:0;width:391px;justify-content:flex-end;align-items:center;pointer-events:none;z-index:0}
+  .rail span{writing-mode:vertical-rl;transform:rotate(180deg);font-family:var(--mono);font-size:8px;
+    letter-spacing:.46em;color:rgba(212,231,244,.14);text-transform:uppercase;padding-bottom:24px}
+}
+
+/* ---------- brief ---------- */
+.brief{border-right:1px solid var(--line-2);padding:22px 22px 18px;display:flex;flex-direction:column;gap:16px}
+@media (min-width:1081px){.brief{position:sticky;top:0;align-self:start}}
+.blk-label{font-family:var(--mono);font-size:9px;letter-spacing:.2em;color:var(--chalk-3);text-transform:uppercase;display:flex;justify-content:space-between;align-items:baseline}
+.blk-label span{color:var(--chalk-3);opacity:.7}
+textarea#copy{
+  width:100%;min-height:172px;resize:vertical;background:rgba(6,18,28,.6);
+  border:1px solid var(--line);color:var(--chalk);font-family:var(--sans);font-weight:300;
+  font-size:13.5px;line-height:1.65;padding:13px 14px;outline:none;
+}
+textarea#copy:focus{border-color:var(--amber);background:rgba(6,18,28,.85)}
+textarea#copy::placeholder{color:var(--chalk-3);opacity:.85}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{
+  font-family:var(--mono);font-size:10px;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--chalk-2);background:transparent;border:1px solid var(--line);padding:6px 9px;cursor:pointer;
+  transition:color .15s,border-color .15s,background .15s;
+}
+.chip:hover{border-color:var(--line-2);color:var(--chalk)}
+.chip[aria-pressed="true"]{background:var(--amber);border-color:var(--amber);color:#0B1F2E;font-weight:500}
+
+.markets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.mkt{
+  position:relative;font-family:var(--mono);font-size:11px;letter-spacing:.1em;
+  border:1px solid var(--line);background:transparent;color:var(--chalk-2);
+  padding:9px 4px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;
+  transition:.15s;
+}
+.mkt small{font-size:8px;letter-spacing:.05em;color:var(--chalk-3);text-transform:uppercase}
+.mkt:hover{border-color:var(--line-2);color:var(--chalk)}
+.mkt[aria-pressed="true"]{border-color:var(--amber);color:var(--amber);background:var(--amber-soft)}
+.mkt[aria-pressed="true"] small{color:var(--amber);opacity:.75}
+
+.run{
+  width:100%;border:0;background:var(--amber);color:#0B1F2E;cursor:pointer;
+  font-family:var(--cond);font-weight:700;font-size:15px;letter-spacing:.16em;text-transform:uppercase;
+  padding:12px;transition:.15s;
+}
+.run:hover{background:#FFB955}
+.run:active{transform:translateY(1px)}
+.run:focus-visible,.chip:focus-visible,.mkt:focus-visible{outline:2px solid var(--cool);outline-offset:2px}
+
+.priors{border-top:1px solid var(--line)}
+.prior{display:grid;grid-template-columns:32px minmax(0,1fr);gap:9px;padding:7px 0;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:8.5px;line-height:1.6;color:var(--chalk-3);letter-spacing:.03em}
+.prior b{color:var(--chalk-2);font-weight:500;font-size:9.5px;letter-spacing:.12em}
+.prior em{color:var(--amber);font-style:normal}
+.fine{font-family:var(--mono);font-size:9px;line-height:1.75;letter-spacing:.03em;color:var(--chalk-3);border-top:1px solid var(--line);padding-top:11px}
+.fine b{color:var(--chalk-2);font-weight:500}
+
+/* ---------- report ---------- */
+.report{min-width:0;position:relative}
+.rep-head{display:flex;justify-content:space-between;align-items:center;padding:11px 22px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--chalk-3)}
+.rep-head .dots{display:flex;gap:5px}
+.rep-head .dots i{width:5px;height:5px;background:var(--line-2);display:block}
+.rep-body{padding:26px 28px 30px}
+
+/* empty */
+.empty{padding:54px 28px 60px;text-align:center;color:var(--chalk-3)}
+.empty .marker{width:1px;height:44px;background:linear-gradient(var(--line-2),transparent);margin:0 auto 22px}
+.empty h3{font-family:var(--cond);font-weight:600;font-size:21px;color:var(--chalk-2);margin:0 0 8px;letter-spacing:.01em}
+.empty p{font-size:12.5px;line-height:1.7;max-width:44ch;margin:0 auto;font-weight:300}
+.schema{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin:30px 0 0}
+.schema div{background:var(--sheet);padding:8px 6px;font-family:var(--mono);font-size:8.5px;letter-spacing:.09em;color:var(--chalk-3);text-transform:uppercase}
+.schema div b{display:block;color:var(--chalk-2);font-weight:500;font-size:9px;margin-bottom:3px}
+
+/* verdict */
+.verdict{display:grid;grid-template-columns:1fr auto;gap:26px;align-items:start;padding-bottom:22px;border-bottom:1px solid var(--line-2)}
+.eyebrow{font-family:var(--mono);font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--chalk-3);margin-bottom:9px}
+.verdict h3{font-family:var(--cond);font-weight:600;font-size:27px;line-height:1.14;margin:0 0 10px;max-width:24ch}
+.verdict .sum{font-size:13px;line-height:1.68;color:var(--chalk-2);font-weight:300;max-width:56ch;margin:0}
+.stamp{
+  border:1.5px solid var(--hot);color:var(--hot);padding:9px 15px 7px;transform:rotate(-2.4deg);
+  font-family:var(--cond);font-weight:700;font-size:20px;letter-spacing:.2em;text-transform:uppercase;
+  text-align:center;white-space:nowrap;
+}
+.stamp small{display:block;font-family:var(--mono);font-size:7.5px;letter-spacing:.16em;margin-top:3px;opacity:.8;font-weight:400}
+.stamp.ok{border-color:var(--cool);color:var(--cool)}
+.stamp.warn{border-color:var(--amber);color:var(--amber)}
+
+/* market readback */
+.mrow{padding:17px 0;border-bottom:1px solid var(--line)}
+.mrow-head{display:flex;align-items:baseline;gap:12px;margin-bottom:7px}
+.mrow .code{font-family:var(--cond);font-weight:700;font-size:15px;letter-spacing:.14em;min-width:30px}
+.mrow .nmk{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:var(--chalk-3);text-transform:uppercase}
+.mrow .score{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--chalk-2);letter-spacing:.06em;white-space:nowrap}
+.bar{height:4px;background:rgba(212,231,244,.09);position:relative;margin:9px 0 10px;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;display:block;transition:width .7s cubic-bezier(.2,.7,.3,1)}
+.mrow p{margin:0;font-size:12.5px;line-height:1.66;color:var(--chalk-2);font-weight:300}
+.mrow p b{color:var(--chalk);font-weight:500}
+.drivers{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.dtag{font-family:var(--mono);font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--chalk-3);border:1px solid var(--line);padding:3px 6px}
+
+/* annotated copy */
+.annot{background:rgba(6,18,28,.55);border:1px solid var(--line);padding:18px 20px;margin:22px 0 4px;position:relative}
+.annot p{margin:0;font-size:14.5px;line-height:1.95;font-weight:300;color:var(--chalk);white-space:pre-wrap}
+.annot .cap{position:absolute;top:-8px;left:14px;background:var(--panel);padding:0 7px;font-family:var(--mono);font-size:8.5px;letter-spacing:.2em;color:var(--chalk-3);text-transform:uppercase}
+mark{background:transparent;color:var(--chalk);border-bottom:1.5px solid var(--amber);padding-bottom:1px;position:relative}
+mark sup{font-family:var(--mono);font-size:8px;color:var(--amber);margin-left:2px;letter-spacing:0;vertical-align:super}
+
+/* findings */
+.sec-title{display:flex;align-items:baseline;gap:12px;margin:28px 0 4px}
+.sec-title h4{font-family:var(--cond);font-weight:600;font-size:12px;letter-spacing:.24em;text-transform:uppercase;margin:0;color:var(--chalk)}
+.sec-title .rule{flex:1;height:1px;background:var(--line)}
+.sec-title .n{font-family:var(--mono);font-size:9px;color:var(--chalk-3);letter-spacing:.1em}
+
+.card{display:grid;grid-template-columns:34px minmax(0,1fr);gap:14px;padding:19px 0 17px;border-bottom:1px solid var(--line)}
+.balloon{width:22px;height:22px;border:1px solid var(--amber);color:var(--amber);border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:10px;margin-top:1px}
+.card-top{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin-bottom:7px}
+.tag{font-family:var(--mono);font-size:8px;letter-spacing:.14em;text-transform:uppercase;padding:2.5px 5px;border:1px solid var(--line-2);color:var(--chalk-3)}
+.card h5{font-family:var(--cond);font-weight:600;font-size:17.5px;margin:0;letter-spacing:.005em;line-height:1.25}
+.sev{margin-left:auto;display:flex;gap:5px;flex-wrap:wrap}
+.sev span{font-family:var(--mono);font-size:8px;letter-spacing:.1em;padding:2.5px 5px;text-transform:uppercase}
+.sev .hi{background:var(--hot);color:#12100c}
+.sev .md{border:1px solid var(--amber);color:var(--amber)}
+.sev .lo{border:1px solid rgba(127,179,200,.5);color:var(--cool)}
+.quote{border-left:1px solid var(--line-2);padding-left:11px;margin:0 0 10px;font-family:var(--mono);font-size:11.5px;line-height:1.6;color:var(--chalk-2);word-break:break-word}
+.why{font-size:12.5px;line-height:1.7;color:var(--chalk-2);font-weight:300;margin:0 0 10px}
+.why b{color:var(--chalk);font-weight:500}
+.reads{display:grid;grid-template-columns:52px 1fr;gap:10px;margin:0 0 10px;font-size:12.5px;line-height:1.66}
+.reads .k{font-family:var(--mono);font-size:8.5px;letter-spacing:.1em;color:var(--amber);text-transform:uppercase;padding-top:3px}
+.reads .v{color:var(--chalk);font-weight:300}
+.fix{display:grid;grid-template-columns:1fr;gap:5px;background:rgba(240,166,60,.055);border:1px solid rgba(240,166,60,.2);padding:11px 13px}
+.fix .lbl{font-family:var(--mono);font-size:8px;letter-spacing:.18em;color:var(--amber);text-transform:uppercase}
+.fix .old{font-family:var(--mono);font-size:11px;line-height:1.55;color:var(--chalk-3);text-decoration:line-through;text-decoration-color:rgba(255,113,72,.7);word-break:break-word}
+.fix .new{font-size:13px;line-height:1.6;color:var(--chalk);font-weight:400}
+.fix .new q{quotes:'" "'}
+
+/* test order */
+.order{margin-top:10px;border-top:1px solid var(--line-2)}
+.orow{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:baseline;padding:13px 0;border-bottom:1px solid var(--line)}
+.otop{display:flex;align-items:baseline;gap:10px;margin-bottom:3px}
+.otop b{font-family:var(--cond);font-weight:600;font-size:14.5px;letter-spacing:.01em}
+.okind{margin-left:auto;font-family:var(--mono);font-size:7.5px;letter-spacing:.14em;padding:2px 5px;border:1px solid var(--line-2);color:var(--chalk-3);text-transform:uppercase;white-space:nowrap}
+.orow .num{font-family:var(--cond);font-weight:700;font-size:26px;line-height:1;color:rgba(212,231,244,.22)}
+.orow p{margin:0;font-size:12.5px;line-height:1.6;color:var(--chalk);font-weight:300}
+.orow p b{font-weight:500}
+.orow .impact{font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--chalk-3);text-transform:uppercase;white-space:nowrap}
+
+/* title block */
+.titleblock{display:grid;grid-template-columns:2.2fr 1fr 1fr 1fr 1.4fr;border-top:1px solid var(--line-2);margin-top:6px}
+.tb{padding:9px 12px 11px;border-right:1px solid var(--line)}
+.tb:last-child{border-right:0}
+.tb .k{font-family:var(--mono);font-size:7.5px;letter-spacing:.16em;color:var(--chalk-3);text-transform:uppercase;margin-bottom:4px}
+.tb .v{font-family:var(--mono);font-size:10px;color:var(--chalk-2);letter-spacing:.04em}
+.tb .v.big{font-family:var(--cond);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--chalk)}
+
+/* footer note */
+.foot{display:flex;justify-content:space-between;gap:30px;margin-top:16px;font-family:var(--mono);font-size:8.5px;line-height:1.8;letter-spacing:.06em;color:var(--chalk-3);text-transform:uppercase}
+.foot .r{text-align:right}
+
+.reveal{animation:rise .5s cubic-bezier(.2,.7,.3,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.reveal{animation:none}.bar i{transition:none}}
+
+@media (max-width:1080px){
+  .wrap{padding:32px 26px 36px}
+  .workspace{grid-template-columns:1fr}
+  .brief{border-right:0;border-bottom:1px solid var(--line-2)}
+  .thesis{grid-template-columns:1fr;gap:20px;padding:24px 0}
+  .thesis p{border-left:0;padding-left:0}
+  .schema{grid-template-columns:repeat(4,1fr)}
+}
+@media (max-width:620px){
+  .wrap{padding:26px 16px 30px}
+  .masthead{flex-direction:column;align-items:flex-start;gap:16px}
+  .mast-meta{gap:18px;flex-wrap:wrap}
+  .verdict{grid-template-columns:1fr}
+  .stamp{justify-self:start}
+  .markets{grid-template-columns:repeat(3,1fr)}
+  .schema{grid-template-columns:repeat(3,1fr)}
+  .titleblock{grid-template-columns:1fr 1fr}
+  .tb{border-bottom:1px solid var(--line)}
+  .card{grid-template-columns:26px minmax(0,1fr);gap:10px}
+  .reads{grid-template-columns:1fr;gap:2px}
+  .foot{flex-direction:column;gap:8px}
+  .foot .r{text-align:left}
+  .orow{grid-template-columns:34px 1fr;gap:10px}
+  .orow .impact{grid-column:2}
+}
+</style>
+</head>
+<body>
+<div class="frame"><i class="t" style="left:25%"></i><i class="t" style="left:50%"></i><i class="t" style="left:75%"></i><i class="b" style="left:25%"></i><i class="b" style="left:50%"></i><i class="b" style="left:75%"></i><i class="l" style="top:25%"></i><i class="l" style="top:50%"></i><i class="l" style="top:75%"></i><i class="r" style="top:25%"></i><i class="r" style="top:50%"></i><i class="r" style="top:75%"></i></div>
+
+<div class="wrap">
+
+  <header class="masthead">
+    <div class="mark">
+      <div class="glyph" aria-hidden="true"></div>
+      <div>
+        <h1>Readback</h1>
+        <div class="sub">Message preflight · sheet 01 of 01</div>
+      </div>
+    </div>
+    <div class="mast-meta">
+      <div>Markets<b>06</b></div>
+      <div>Detectors<b>14</b></div>
+      <div>Mode<b>Pre-flight</b></div>
+      <div>Revision<b>A · 2026.11</b></div>
+    </div>
+  </header>
+
+  <div class="thesis">
+    <h2>Your copy does not travel. <em>It gets re-read.</em></h2>
+    <p>Paste a message, choose where it lands. Readback marks the exact clauses that will misfire, names the mechanism behind each one, and rewrites them for that market — before translation, before spend.</p>
+  </div>
+
+  <div class="workspace">
+    <div class="rail" aria-hidden="true"><span>Readback — message preflight · scores are relative friction · not reach forecasts</span></div>
+    <section class="brief" aria-label="Brief">
+      <div class="blk-label">Source copy <span id="wc">0 words</span></div>
+      <textarea id="copy" spellcheck="false" placeholder="Paste an ad, a launch post, a subject line, a campaign line — in English or Chinese."></textarea>
+
+      <div class="blk-label">Load a specimen <span>4</span></div>
+      <div class="chips" id="presets"></div>
+
+      <div class="blk-label">Target markets <span id="mktCount">3 selected</span></div>
+      <div class="markets" id="markets"></div>
+
+      <button class="run" id="run">Run readback</button>
+
+      <div class="blk-label">Market priors <span>schema v0.9</span></div>
+      <div class="priors" id="priors"></div>
+
+      <div class="fine">Engine: <b>14 deterministic detectors</b> over a six-market schema. No model at runtime — every mark traces to a rule and a mechanism, which is why it survives being argued with. Scores are <b>relative friction</b>, not reach forecasts.</div>
+    </section>
+
+    <section class="report" aria-live="polite">
+      <div class="rep-head">
+        <span>Reading · <span id="repState">no input</span></span>
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      </div>
+      <div id="report">
+        <div class="empty">
+          <div class="marker"></div>
+          <h3>Awaiting copy.</h3>
+          <p>Load a specimen or paste your own, then run the readback. Every clause that will be read differently is marked in place.</p>
+          <div class="schema" id="schemaLegend"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="foot">
+    <div>Readback · message preflight instrument<br>Schema v0.9 — Hall (context) · Hofstede (dimensions) · Entman (framing) · Petty &amp; Cacioppo (ELM)</div>
+    <div class="r">Scores measure friction, not outcome<br>Prototype build — deterministic engine, no live model calls</div>
+  </div>
+
+</div>
+<script>
+/* ============ READBACK — deterministic preflight engine ============ */
+
+const MARKETS = {
+  US: { name:'United States', short:'US', ctx:'Low-context', uai:'Tolerant of risk', face:'Low face', reg:'Direct, benefit-first',
+        law:'FTC substantiation' },
+  DE: { name:'Germany', short:'DE', ctx:'Low-context', uai:'High uncertainty avoidance', face:'Moderate face', reg:'Factual, sourced',
+        law:'UWG §5 · Omnibus' },
+  JP: { name:'Japan', short:'JP', ctx:'High-context', uai:'High uncertainty avoidance', face:'High face', reg:'Indirect, relational',
+        law:'景品表示法' },
+  FR: { name:'France', short:'FR', ctx:'Mid-high context', uai:'High uncertainty avoidance', face:'Moderate face', reg:'Crafted, reasoned',
+        law:'Code de la consommation' },
+  BR: { name:'Brazil', short:'BR', ctx:'High-context', uai:'High uncertainty avoidance', face:'Mid-high face', reg:'Warm, personal',
+        law:'CONAR' },
+  KR: { name:'South Korea', short:'KR', ctx:'High-context', uai:'High uncertainty avoidance', face:'High face', reg:'Hierarchical, group-first',
+        law:'표시광고법' }
+};
+
+const SEV = { high:0.95, med:0.55, low:0.22 };
+const CLASS_OF = { claim:'legal', urgency:'legal', guarantee:'legal', comparative:'legal', consent:'legal', proof:'legal',
+                   face:'cultural', individual:'cultural', idiom:'cultural', register:'cultural',
+                   hedge:'craft', noproof:'craft', units:'craft', density:'craft' };
+const SEVRANK = { high:3, med:2, low:1 };
+
+/* ---------- 14 detectors ---------- */
+const DETECTORS = [
+  {
+    id:'claim', tag:'CLAIM', title:'Unsubstantiated superlative',
+    re:[
+      /\b(?:world'?s|the)\s+(?:best|leading|number\s*one|no\.?\s*1|finest|greatest)\b/gi,
+      /\b(?:best[- ]in[- ]class|world[- ]class|unrivall?ed|unmatched|unparalle?led|revolutionary|game[- ]?chang\w*|groundbreaking|cutting[- ]edge|second\s+to\s+none)\b/gi,
+      /\b(?:#1|no\.\s?1)\b/gi,
+      /(?:全网|全国|行业|全球)?(?:第一|冠军|领先品牌|最好|最强|最优|最佳|顶级|独一无二|销量第一)/
+    ],
+    sev:{DE:'high',FR:'high',KR:'med',JP:'med',US:'low',BR:'low'},
+    why:'A superlative is a claim, not a compliment. In high–uncertainty-avoidance markets it invites audit rather than assent — and in Germany an unsubstantiated top-tier claim is actionable, not just tactless.',
+    reads:{DE:'A German reader audits this immediately: which test, which year, which sample. With no source attached, the sentence reads as a risk the brand is taking with the buyer.',
+           JP:'Japanese readers tolerate a strong claim only when it is carried by a named source or a consensus. Bare, it reads as sales pressure.',
+           default:'The claim arrives without a source, so the reader has to decide whether to trust the writer. Most do not.'},
+    fix:'Attach the evidence or bound the claim: “Ranked #1 in [independent test], 2026” — or drop the ranking and lead with the measured result.',
+    fixM:{DE:'Name the test and the body that ran it: “Öko-Test 03/2026, rated ‘very good’.” In Germany the citation is the claim.'}
+  },
+  {
+    id:'urgency', tag:'PRESSURE', title:'Manufactured urgency',
+    re:[
+      /\b(?:only\s+\d+\s+(?:left|remaining|bottles|units)|limited\s+(?:time|stock|quantities|edition)|act\s+(?:now|today|fast)|hurry|today\s+only|now\s+or\s+never|or\s+it'?s\s+over|before\s+it'?s\s+too\s+late|last\s+chance|while\s+(?:stocks?|supplies)\s+last|don'?t\s+miss|ends\s+(?:tonight|soon)|selling\s+out\s+fast)\b/gi,
+      /(?:限时|仅剩|只剩|手慢无|马上抢|最后\s*\d*\s*天|倒计时|错过不再|买.送)/
+    ],
+    sev:{DE:'high',FR:'high',JP:'med',KR:'med',US:'low',BR:'low'},
+    why:'Scarcity borrows credibility from a deadline. Under the EU Omnibus amendments to the UWG, an urgency claim that cannot be verified is itself the violation — the deadline is the regulated object, not the product.',
+    reads:{DE:'In Germany this is the most expensive sentence in the copy: a countdown that cannot be audited is a reportable claim, and buyers have learned to read it as a warning sign.',
+           JP:'The deadline reads as pressure applied on the seller’s behalf. It lowers trust even when the stock number is true.',
+           default:'The urgency is doing the work the offer should be doing. Readers who notice, discount everything else.'},
+    fix:'If the number is real, make it auditable: “Batch 04 — 42 units — ships until 30 Nov.” If it is not real, delete the sentence; it is the cheapest legal risk in the copy.',
+    fixM:{JP:'Replace the deadline with a service commitment: “We will hold your order until 30 Nov.” The constraint becomes care, not pressure.'}
+  },
+  {
+    id:'guarantee', tag:'ABSOLUTE', title:'Absolute promise',
+    re:[
+      /\b(?:100\s?%|guaranteed|risk[- ]free|money[- ]back|lifetime\s+(?:warranty|guarantee)|never\s+fails?|works\s+instantly|permanent\s+results?)\b/gi,
+      /(?:100%|保证|包治|永久有效|无效退款|零风险|立竿见影)/
+    ],
+    sev:{DE:'high',FR:'high',US:'med',JP:'med',BR:'med',KR:'high'},
+    why:'An absolute removes the reader’s right to doubt. Regulators in the EU treat “100%” and “risk-free” as per-se misleading in most consumer categories; in high-trust cultures it also reads as overclaiming.',
+    reads:{DE:'Absolute language triggers the same reflex as a superlative: the reader looks for the exception clause, finds none, and discounts the whole message.',
+           KR:'In Korea an absolute claim about outcomes reads as irresponsibility — the brand appears not to understand its own product.',
+           default:'One absolute claim makes every other sentence in the copy provisional.'},
+    fix:'Convert the absolute into a bounded commitment: “90-day returns, no questions” says more than “risk-free” and can be honoured.'
+  },
+  {
+    id:'proof', tag:'PROOF', title:'Borrowed authority, unnamed source',
+    re:[
+      /\b(?:clinically|scientifically|lab[- ]tested|dermatologist[- ](?:tested|recommended|approved)|studies\s+show|proven\s+to|doctors?\s+recommend|award[- ]winning|trusted\s+by|the\s+science\s+is\s+settled|scientists\s+agree)\b/gi,
+      /(?:临床|实验室(?:验证|测试)|科学验证|专家推荐|权威认证|获奖|大牌同款)/
+    ],
+    sev:{DE:'high',JP:'med',FR:'med',KR:'med',US:'low',BR:'low'},
+    why:'“Clinically proven” is a citation with the citation removed. Readers in evidence cultures read the missing source as the argument — and regulators treat an unsourced efficacy claim as an unsubstantiated one.',
+    reads:{DE:'The word “clinical” raises the bar rather than lowering it: a German reader now expects the protocol, the n, and the duration. Without them the phrase reads as decoration.',
+           default:'The authority is invoked but not identified, so it transfers no credibility.'},
+    fix:'Complete the citation: “120 participants, 8 weeks, investigator-blinded — protocol at [link].” A named study is stronger than a famous adjective.',
+    fixM:{DE:'Put the source in the sentence, not the footnote: “Study 2026-04, n=120, 8 weeks.” In Germany the number is the persuasion.'}
+  },
+  {
+    id:'face', tag:'FACE', title:'Face-threatening opener',
+    re:[
+      /\b(?:stop\s+\w+ing|don'?t\s+(?:pretend|ignore)|can'?t\s+(?:pretend|ignore)|you\s+(?:must|have\s+to\s+wake)|wake\s+up|foolish|stupid|you'?re\s+(?:wrong|lying)|shame\s+on|what'?s\s+wrong\s+with\s+you)\b/gi,
+      /(?:别再|不要再|你必须|醒醒|你错了|自欺欺人)/
+    ],
+    sev:{JP:'high',KR:'high',FR:'med',DE:'med',US:'low',BR:'med'},
+    why:'An imperative aimed at the reader’s behaviour is a face-threatening act. In high-context, high-face markets the correction has to arrive as a shared observation, never as an instruction from the brand.',
+    reads:{JP:'In Japan this corrects the reader in public. The message is heard as the brand placing itself above the reader — the one move that ends the relationship before it starts.',
+           KR:'In Korea the direct correction breaks hierarchy: the brand has not earned the right to instruct. Reframe as a shared concern, then the ask.',
+           default:'Telling the reader they are doing something wrong is the fastest way to make them stop reading.'},
+    fix:'Lead with the shared condition, then the invitation: “Many of us have found this hard to look at. Here is one place to start.” No one is corrected; everyone is included.',
+    fixM:{JP:'Use the collective: “私たちも、どう見ればいいのかわからなくなります。” Then offer the action as a choice, not a correction.'}
+  },
+  {
+    id:'individual', tag:'FRAME', title:'Individualist benefit frame',
+    re:[
+      /\b(?:you\s+deserve|treat\s+yourself|because\s+you'?re\s+worth|you\s+owe\s+it\s+to\s+yourself|stand\s+out|be\s+(?:unique|different)|your\s+freedom|indulge\s+yourself|reward\s+yourself)\b/gi,
+      /(?:你值得|宠爱自己|值得拥有|做自己|为自己而活|犒赏自己|取悦自己)/
+    ],
+    sev:{JP:'high',KR:'high',BR:'med',FR:'med',DE:'low',US:'low'},
+    why:'“You deserve” is an independence appeal. It works where the self is the unit of decision; in collectivist markets the same sentence positions the buyer against the household that shares the purchase.',
+    reads:{JP:'In Japan “you deserve it” asks the buyer to justify a private pleasure. The benefit lands harder when it returns to the people around them.',
+           KR:'In Korea self-reward framing reads as indulgence rather than care. The same product sells better as something the buyer is trusted to choose for others.',
+           default:'The benefit is addressed to an individual; in this market the purchase is usually a household decision.'},
+    fix:'Route the benefit through others: “Skin that holds up through a week of early mornings — for the people who count on you.”',
+    fixM:{JP:'「家族の写真に残る、疲れの見えない肌。」 The benefit becomes something the buyer gives, not takes.'}
+  },
+  {
+    id:'idiom', tag:'IDIOM', title:'Untranslatable idiom or sports metaphor',
+    re:[
+      /\b(?:home\s+run|grand\s+slam|ballpark|touchdown|hail\s+mary|slam\s+dunk|elephant\s+in\s+the\s+room|low[- ]hanging\s+fruit|move\s+the\s+needle|circle\s+back|piece\s+of\s+cake|on\s+the\s+same\s+page|silver\s+bullet|drink\s+the\s+kool[- ]aid|boil\s+the\s+ocean)\b/gi,
+      /(?:弯道超车|风口|破圈|内卷|躺赢|王炸|割韭菜|智商税|降维打击)/
+    ],
+    sev:{DE:'med',JP:'high',FR:'med',BR:'med',KR:'med',US:'low'},
+    why:'Baseball and gridiron metaphors are American artefacts. Translated literally they become nonsense; translated loosely they lose the punch that justified them. The mechanism never survives the border, only the meaning does.',
+    reads:{JP:'This will be translated as a literal object that does not exist in Japanese. The reader receives a sentence that is grammatically correct and semantically empty.',
+           default:'The figure of speech is culture-bound: it carries meaning only for readers who played the sport.'},
+    fix:'Replace the metaphor with the mechanism it stands for: instead of “a game-changer”, say what changes — “cuts the weekly report from 3 hours to 20 minutes”.'
+  },
+  {
+    id:'register', tag:'REGISTER', title:'Register mismatch',
+    re:[
+      /\b(?:killing\s+it|crush(?:ing)?\s+it|badass|awesome|insanely|literally|guys|folks|hey\s+there|omg|super\s+(?:easy|fast|simple))\b/gi,
+      /!{2,}|(?:绝了|太香了|姐妹们|宝子们|冲鸭|狠狠爱)/
+    ],
+    sev:{JP:'high',DE:'med',FR:'med',KR:'med',US:'low',BR:'low'},
+    why:'Register is the first thing a reader notices and the last thing a translator preserves. Casual intensifiers signal closeness in the US and low seriousness in Germany, Japan and France.',
+    reads:{JP:'In Japan this register sits below the politeness level the category expects. It does not read as friendly; it reads as a brand that has not decided who it is talking to.',
+           DE:'In Germany the intensifiers read as a substitute for substance. The reader does not object to the tone — they stop believing the content.',
+           default:'The tone promises intimacy the brand has not earned in this market.'},
+    fix:'Match the register to the category, not the channel: “Built for teams that ship weekly” carries the same energy without the slang.'
+  },
+  {
+    id:'comparative', tag:'COMPARATIVE', title:'Disparagement of competitors',
+    re:[
+      /\b(?:unlike\s+(?:other|competitors|brands|the\s+others)|better\s+than\s+(?:the\s+)?(?:leading|other|most)|cheaper\s+than|outperforms?\s+(?:the\s+)?(?:market|competitors)|most\s+other\s+brands)\b/gi,
+      /(?:吊打|碾压|完爆|秒杀同类|同行都|别人家|智商税)/
+    ],
+    sev:{DE:'high',JP:'high',KR:'high',FR:'high',US:'med',BR:'med'},
+    why:'Comparative advertising is lawful in the EU only when it compares verifiable, relevant features and does not discredit a competitor. In Japan and Korea, disparagement also breaks a social norm before it breaks a rule.',
+    reads:{DE:'In Germany a comparative claim without a verifiable basis is actionable under the UWG, and the burden sits with the advertiser.',
+           JP:'In Japan disparaging a competitor damages the accuser’s standing more than the accused’s. The reader registers bad manners, then doubt.',
+           default:'Naming a competitor hands them the frame: the message becomes about them.'},
+    fix:'Compare against a category condition, not a named rival: “Most serums stop at hydration. This one also addresses texture.”'
+  },
+  {
+    id:'units', tag:'LOCALISE', title:'Unlocalised units, currency or date',
+    re:[
+      /[$€£¥]\s?\d|\b\d+\s?(?:miles|°f|lbs|oz|inches|gallons)\b|\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/gi,
+      /(?:美元|英寸|磅|华氏)/
+    ],
+    sev:{DE:'med',JP:'med',FR:'med',BR:'med',KR:'med',US:'low'},
+    why:'A dollar sign, Fahrenheit and MM/DD are three signals that the message was written elsewhere. They do not cause misunderstanding; they cause the reader to stop feeling addressed.',
+    reads:{DE:'The currency is in dollars and the date reads month-first. The German reader concludes the offer is not actually available here — and they are usually right about the shipping.',
+           default:'Currency, units and date order are the cheapest possible localisation and the most visible when missing.'},
+    fix:'Localise the three: currency with tax treatment, metric units, DD.MM.YYYY. If you cannot ship there, say so instead of pretending.'
+  },
+  {
+    id:'consent', tag:'CONSENT', title:'Data collection without a lawful basis',
+    re:[/\b(?:subscribe|sign\s+up|newsletter|download\s+the\s+guide|create\s+an\s+account|join\s+the\s+list|we\s+(?:collect|track)|cookies?)\b/gi],
+    guards:/\b(?:privacy|consent|unsubscribe|opt[- ]out|gdpr|we\s+will\s+not\s+share)\b/i,
+    sev:{DE:'high',FR:'high',KR:'med',JP:'med',BR:'med',US:'low'},
+    why:'An email capture is a lawful-basis event in the EU. The copy asks for the address, so the copy has to state the purpose, the basis and the withdrawal route — the form footer does not cover the claim in the ad.',
+    reads:{DE:'In Germany the missing consent line is a compliance gap, not a copywriting one. It is the only mark on this sheet that a lawyer will also make.',
+           default:'The copy invites a data action without saying what happens to the data.'},
+    fix:'Add one clause next to the ask: “We email monthly. Unsubscribe in one click. Privacy policy.” Two of those three words are load-bearing.'
+  },
+  {
+    id:'hedge', tag:'HEDGE', title:'Hedged claim reads as no claim',
+    re:[/\b(?:up\s+to|may\s+(?:help|reduce|improve)|can\s+help|helps?\s+(?:to\s+)?\w+|possibly|might\s+\w+|supports?)\b/gi],
+    sev:{DE:'med',JP:'med',FR:'low',KR:'med',US:'low',BR:'low'},
+    why:'Hedging protects the writer and costs the reader. In high–uncertainty-avoidance markets a hedged benefit is read as an admission that the effect is small — the reader supplies the worst plausible number.',
+    reads:{DE:'“Helps” is read as “does not”. A German reader replaces the hedge with the weakest interpretation and then judges you on it.',
+           default:'The hedge keeps the claim safe and makes it forgettable.'},
+    fix:'Put the measured range in place of the hedge: “+18% hydration at 4 weeks (n=120)” beats “helps hydrate” on both trust and memory.'
+  },
+  {
+    id:'noproof', tag:'PROOF', title:'Every claim, no evidence',
+    kind:'context',
+    sev:{DE:'high',JP:'med',FR:'med',KR:'med',US:'med',BR:'low'},
+    why:'The copy makes claims and cites nothing. This is an absence, not a phrase — which is why a sentence-level checker misses it and a reader does not.',
+    reads:{DE:'Germany reads the absence as the message: the brand is asking to be believed rather than checked.',
+           default:'Nothing in the copy can be verified, so nothing in it can be repeated to a friend.'},
+    fix:'Add one verifiable element per claim: a test, a count, a date, a named customer, a return rate. One is enough to change how the rest is read.'
+  },
+  {
+    id:'density', tag:'SHAPE', title:'Length and density mismatch',
+    kind:'context',
+    sev:{JP:'med',DE:'med',FR:'med',US:'med',BR:'med',KR:'med'},
+    why:'High-context markets need the reason before the ask and reward a longer, quieter build; low-context markets reward the point in the first line. The same length is a virtue in one market and a tax in the other.',
+    reads:{default:'The copy is shaped for one reading speed. In the other market it either withholds the reason or buries the point.'},
+    fix:'Keep one version at 40 words for the US and UK, and one at 90+ for DE/JP/FR that earns the claim before making it.'
+  }
+];
+
+/* ---------- specimens ---------- */
+const PRESETS = [
+  { key:'skincare', label:'Skincare DTC',
+    text:`The world's best vitamin C serum. Clinically proven to brighten skin in 7 days. Only 42 bottles left in this batch — act now. You deserve skin that glows.`,
+    markets:['US','DE','JP'] },
+  { key:'saas', label:'SaaS launch',
+    text:`We're absolutely killing it. Our new AI workspace is a game-changer that will 10x your pipeline overnight. 100% risk-free for 14 days. Don't get left behind — join 4,000 teams already winning.`,
+    markets:['US','JP','DE'] },
+  { key:'cn', label:'出海美妆 (ZH)',
+    text:`全网销量第一的国货精华。7天见效，实验室验证。限时3天买二送一，手慢无！你值得拥有。`,
+    markets:['US','DE','JP'] },
+  { key:'ngo', label:'NGO campaign',
+    text:`Stop ignoring the climate crisis. You can't pretend it isn't happening anymore. The science is settled — act today or it's over.`,
+    markets:['US','DE','BR'] }
+];
+
+/* ---------- state ---------- */
+const state = { markets:new Set(['US','DE','JP']) };
+const $ = s => document.querySelector(s);
+
+/* ---------- helpers ---------- */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function allMatches(text, patterns){
+  const out = [];
+  patterns.forEach(re=>{
+    re.lastIndex = 0;
+    let m;
+    while((m = re.exec(text)) !== null){
+      if(m[0].length === 0){ re.lastIndex++; continue; }
+      out.push({ s:m.index, e:m.index + m[0].length, raw:m[0] });
+      if(!re.global) break;
+    }
+  });
+  return out.sort((a,b)=> a.s - b.s || (b.e-b.s) - (a.e-a.s));
+}
+
+function detect(text){
+  const hits = [];
+  const lower = text.toLowerCase();
+  const hasProof = /\b(?:\d+\s?%|\bn\s?=|\d{4}\b|study|test|survey|report|journal|university|third[- ]party|verified|customers?\s+say)\b/i.test(text)
+                || /\b\d[\d,]{2,}\s*(?:teams|customers|users|brands|companies|subscribers|readers)\b/i.test(text)
+                || /(?:\d+%|临床|研究|报告|第三方|实测|用户反馈)/.test(text);
+
+  DETECTORS.forEach(d=>{
+    if(d.kind) return;
+    if(d.guards && d.guards.test(text)) return;
+    const ms = allMatches(text, d.re);
+    if(!ms.length) return;
+    hits.push({ d, s:ms[0].s, e:ms[0].e, raw:ms[0].raw, count:ms.length });
+  });
+
+  // absence: claims with no evidence
+  const claimish = hits.some(h => ['claim','proof','guarantee','hedge','urgency'].includes(h.d.id));
+  if(claimish && !hasProof){
+    const d = DETECTORS.find(x=>x.id==='noproof');
+    hits.push({ d, s:null, e:null, raw:null, count:1 });
+  }
+
+  // shape: length
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  const cjk = (text.match(/[\u4e00-\u9fa5]/g) || []).length;
+  const len = words + Math.round(cjk / 1.6);
+  if(len > 0){
+    const d = DETECTORS.find(x=>x.id==='density');
+    if(len < 16 || len > 95) hits.push({ d, s:null, e:null, raw:null, count:1, note: len < 16 ? 'thin' : 'dense' });
+  }
+
+  return { hits, words:len };
+}
+
+function scoreFor(hits, mkt){
+  return hits.reduce((a,h)=> a + (SEV[h.d.sev[mkt]] || 0), 0);
+}
+const friction = s => Math.min(96, Math.round(s * 21));
+
+/* ---------- render ---------- */
+function render(){
+  const text = $('#copy').value.trim();
+  const mkts = [...state.markets];
+  $('#repState').textContent = text ? 'running' : 'no input';
+  $('#wc').textContent = (text.trim() ? text.trim().split(/\s+/).filter(Boolean).length : 0) + ' words';
+  $('#mktCount').textContent = mkts.length + ' selected';
+
+  if(!text || !mkts.length){ emptyState(); return; }
+
+  const { hits, words } = detect(text);
+  const scored = mkts.map(m=>({ m, s:scoreFor(hits,m), f:friction(scoreFor(hits,m)) }))
+                     .sort((a,b)=> b.f - a.f);
+  const worst = scored[0], best = scored[scored.length-1];
+
+  // order hits: by position, then contextual at end
+  const ordered = hits.slice().sort((a,b)=>{
+    if(a.s === null && b.s === null) return 0;
+    if(a.s === null) return 1;
+    if(b.s === null) return -1;
+    return a.s - b.s;
+  });
+
+  // assign balloons to positioned hits
+  const spans = [], numbered = [];
+  let lastE = -1, n = 1;
+  ordered.forEach(h=>{
+    if(h.s !== null && h.s >= lastE){
+      h.balloon = String(n++);
+      spans.push({ s:h.s, e:h.e, b:h.balloon });
+      lastE = h.e;
+      numbered.push(h);
+    } else if(h.s !== null){
+      h.balloon = '·'; // overlap: keep card, no mark
+      numbered.push(h);
+    } else {
+      h.balloon = '—';
+      numbered.push(h);
+    }
+  });
+
+  const highCount = ordered.filter(h => Math.max(...mkts.map(m=>SEVRANK[h.d.sev[m]]||1)) === 3).length;
+  const top = ordered.slice().sort((a,b)=> maxSev(b,mkts) - maxSev(a,mkts))[0];
+
+  // verdict stamp
+  const stampCls = worst.f >= 62 ? '' : worst.f >= 34 ? 'warn' : 'ok';
+  const stampTxt = worst.f >= 62 ? 'Hold' : worst.f >= 34 ? 'Revise' : 'Ship';
+
+  const verdictCopy = `${ordered.length} mark${ordered.length===1?'':'s'} across ${mkts.length} market${mkts.length===1?'':'s'} — ${highCount===ordered.length && highCount>1 ? 'all of them' : `<b>${highCount}</b>`} load-bearing. Worst case <b>${worst.m}</b> at ${worst.f}/100 friction, against <b>${best.m}</b> at ${best.f}.`;
+
+  const marketRows = scored.map(({m,s,f})=>{
+    const drivers = ordered.filter(h=>SEVRANK[h.d.sev[m]]>=2)
+      .sort((a,b)=>(SEV[b.d.sev[m]]||0)-(SEV[a.d.sev[m]]||0)).slice(0,3)
+      .map(h=>`<span class="dtag">${h.d.tag.toLowerCase()}</span>`).join('');
+    const col = f>=62 ? 'var(--hot)' : f>=34 ? 'var(--amber)' : 'var(--cool)';
+    return `<div class="mrow reveal">
+      <div class="mrow-head">
+        <span class="code">${m}</span>
+        <span class="nmk">${MARKETS[m].name} · ${MARKETS[m].ctx}</span>
+        <span class="score">${f} / 100 friction</span>
+      </div>
+      <div class="bar"><i style="width:0;background:${col}" data-w="${f}%"></i></div>
+      <p>${readback(m, ordered)}</p>
+      <div class="drivers">${drivers || '<span class="dtag">no material friction</span>'}</div>
+    </div>`;
+  }).join('');
+
+  const cards = numbered.map(h=>card(h, mkts)).join('');
+
+  const order = ordered.slice()
+    .map(h=>({h, delta: removalDelta(h, worst.m)}))
+    .sort((a,b)=> b.delta - a.delta).slice(0,3);
+
+  const out = `
+    <div class="rep-body">
+      <div class="verdict reveal">
+        <div>
+          <div class="eyebrow">Verdict · worst-case market ${worst.m}</div>
+          <h3>${verdictHeadline(highCount, ordered.length, worst.m)}</h3>
+          <p class="sum">${verdictCopy}</p>
+        </div>
+        <div class="stamp ${stampCls}">${stampTxt}<small>${ordered.length} marks · ${words} words</small></div>
+      </div>
+
+      <div class="sec-title"><h4>Market readback</h4><span class="rule"></span><span class="n">${mkts.length} of 6</span></div>
+      ${marketRows}
+
+      <div class="sec-title"><h4>Marked copy</h4><span class="rule"></span><span class="n">${numbered.filter(h=>h.s!==null).length} in-line marks</span></div>
+      <div class="annot"><span class="cap">Source · ${words} words</span><p>${annotate(text, spans)}</p></div>
+
+      <div class="sec-title"><h4>Findings</h4><span class="rule"></span><span class="n">ordered as read</span></div>
+      ${cards}
+
+      <div class="sec-title"><h4>Test order</h4><span class="rule"></span><span class="n">highest friction removed first</span></div>
+      <div class="order">
+        ${order.map((o,i)=>`<div class="orow"><span class="num">0${i+1}</span>
+          <div><div class="otop"><b>${o.h.d.title}</b><span class="okind">${CLASS_OF[o.h.d.id]||'craft'}</span></div>
+          <p>${firstSentence(o.h.d.fix)}</p></div></div>`).join('')}
+      </div>
+
+      <div class="titleblock">
+        <div class="tb"><div class="k">Instrument</div><div class="v big">Readback · message preflight</div></div>
+        <div class="tb"><div class="k">Markets</div><div class="v">${mkts.join(' · ')}</div></div>
+        <div class="tb"><div class="k">Detectors engaged</div><div class="v">${ordered.length} of 14</div></div>
+        <div class="tb"><div class="k">Schema</div><div class="v">v0.9</div></div>
+        <div class="tb"><div class="k">Date</div><div class="v">${new Date().toISOString().slice(0,10)}</div></div>
+      </div>
+    </div>`;
+
+  $('#report').innerHTML = out;
+  $('#repState').textContent = 'complete';
+  requestAnimationFrame(()=>{
+    document.querySelectorAll('.bar i').forEach(el=>{ el.style.width = el.dataset.w; });
+  });
+}
+
+function maxSev(h, mkts){ return Math.max(...mkts.map(m=>SEVRANK[h.d.sev[m]]||1)); }
+
+function removalDelta(h, mkt){
+  const plain = friction(0);
+  const s = SEV[h.d.sev[mkt]] || 0;
+  return Math.max(1, Math.round(s * 21));
+}
+
+function firstSentence(s){ return s.split(/(?<=\.)\s/)[0]; }
+
+function verdictHeadline(high, count, mkt){
+  const W=['no','One','Two','Three','Four','Five','Six','Seven','Eight'];
+  if(high >= 3) return `${W[Math.min(high,8)]} clauses will be argued with before they are believed.`;
+  if(high === 2) return 'Two marks are legal exposure, not tone.';
+  if(high === 1) return 'One clause carries almost all of the risk.';
+  if(count <= 2) return 'Almost nothing here breaks. That is the problem.';
+  return 'The marks are cultural, not legal — cheap to fix, easy to ignore.';
+}
+
+function readback(m, hits){
+  const top = hits.filter(h=>SEVRANK[h.d.sev[m]]>=2)
+    .sort((a,b)=>(SEV[b.d.sev[m]]||0)-(SEV[a.d.sev[m]]||0))[0];
+  const driver = top ? top.d.title.toLowerCase() : 'the register';
+  const T = {
+    US:`Read in the United States, this is close to working: fast, direct, benefit first. <b>${driver}</b> is where it slips — American readers forgive enthusiasm but discount a claim with no number behind it.`,
+    DE:`Read in Germany, this is a pitch that skipped the paperwork. <b>${driver}</b> is the first thing a German reader audits, and in this market confidence without a source reads as risk rather than promise. Under the UWG, a competitor can act on it.`,
+    JP:`Read in Japan, this is loud. <b>${driver}</b> arrives before the relationship is established, and in a high-context market the message has to be legible without being said outright. Bluntness costs the reader face, and face is the price of the click.`,
+    FR:`Read in France, this reads as commercial noise. <b>${driver}</b> is what a French reader filters first: the register here expects craft and a reasoned claim, and enthusiasm is proof of nothing.`,
+    BR:`Read in Brazil, this is cold. <b>${driver}</b> is the break — Brazilian copy builds warmth and personal address before the ask, and without that the offer reads transactional.`,
+    KR:`Read in Korea, this is blunt. <b>${driver}</b> is the problem: hierarchy and group harmony decide how a claim is received, and a direct self-assertion costs face before it earns attention.`
+  };
+  return T[m] || T.US;
+}
+
+function annotate(text, spans){
+  let out = '', cur = 0;
+  spans.forEach(sp=>{
+    out += esc(text.slice(cur, sp.s));
+    out += `<mark>${esc(text.slice(sp.s, sp.e))}<sup>${sp.b}</sup></mark>`;
+    cur = sp.e;
+  });
+  return out + esc(text.slice(cur));
+}
+
+function card(h, mkts){
+  const d = h.d;
+  const rankedM = mkts.slice().sort((a,b)=>(SEV[d.sev[b]]||0)-(SEV[d.sev[a]]||0));
+  const lead = rankedM[0];
+  const sevChips = mkts.filter(m=>SEVRANK[d.sev[m]]>=2).slice(0,3)
+    .map(m=>{
+      const k = SEVRANK[d.sev[m]]===3 ? 'hi' : 'md';
+      return `<span class="${k}">${m} ${d.sev[m]==='high'?'high':'med'}</span>`;
+    }).join('');
+  const reads = (d.reads && (d.reads[lead] || d.reads.default)) || '';
+  const fix = (d.fixM && d.fixM[lead]) || d.fix;
+  const quote = h.raw ? esc(h.raw) + (h.count>1 ? ` <span style="color:var(--chalk-3)">+${h.count-1} more</span>` : '')
+                       : `<span style="color:var(--chalk-3)">${d.id==='density' ? (h.note==='thin'?'short copy · no reason before the ask':'long copy · point arrives late') : 'absence — no evidence marker anywhere in the copy'}</span>`;
+  return `<div class="card reveal">
+    <div class="balloon">${h.balloon}</div>
+    <div>
+      <div class="card-top">
+        <span class="tag">${d.tag}</span>
+        <h5>${d.title}</h5>
+        <span class="sev">${sevChips || '<span class="lo">low across selected</span>'}</span>
+      </div>
+      <div class="quote">${quote}</div>
+      <p class="why">${d.why}</p>
+      ${reads ? `<div class="reads"><span class="k">Reads ${lead}</span><span class="v">${reads}</span></div>` : ''}
+      <div class="fix">
+        <span class="lbl">Rewrite</span>
+        ${h.raw ? `<span class="old">${esc(h.raw)}</span>` : ''}
+        <span class="new">${fix}</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function emptyState(){
+  $('#report').innerHTML = `<div class="empty">
+    <div class="marker"></div>
+    <h3>Awaiting copy.</h3>
+    <p>Load a specimen or paste your own, then run the readback. Every clause that will be read differently is marked in place.</p>
+    <div class="schema" id="schemaLegend"></div>
+  </div>`;
+  paintLegend();
+}
+
+function paintLegend(){
+  const el = $('#schemaLegend');
+  if(!el) return;
+  el.innerHTML = DETECTORS.map((d,i)=>
+    `<div><b>${String(i+1).padStart(2,'0')} ${d.tag}</b>${d.title}</div>`).join('');
+}
+
+/* ---------- controls ---------- */
+function paintPriors(){
+  const el = $('#priors'); if(!el) return;
+  el.innerHTML = [...state.markets].map(k=>{
+    const m = MARKETS[k];
+    return `<div class="prior"><b>${k}</b><span>${m.ctx} · ${m.uai.toLowerCase()} · ${m.reg.toLowerCase()}<br><em>${m.law}</em></span></div>`;
+  }).join('');
+}
+
+function paintMarkets(){
+  $('#markets').innerHTML = Object.keys(MARKETS).map(k=>{
+    const on = state.markets.has(k);
+    return `<button class="mkt" data-m="${k}" aria-pressed="${on}">${k}<small>${MARKETS[k].name.split(' ')[0]}</small></button>`;
+  }).join('');
+  paintPriors();
+}
+
+function paintPresets(){
+  $('#presets').innerHTML = PRESETS.map(p=>
+    `<button class="chip" data-p="${p.key}">${p.label}</button>`).join('');
+}
+
+function loadPreset(key){
+  const p = PRESETS.find(x=>x.key===key);
+  if(!p) return;
+  $('#copy').value = p.text;
+  state.markets = new Set(p.markets);
+  paintMarkets();
+  render();
+}
+
+document.addEventListener('click', e=>{
+  const m = e.target.closest('.mkt');
+  if(m){
+    const k = m.dataset.m;
+    if(state.markets.has(k)){ if(state.markets.size>1) state.markets.delete(k); }
+    else state.markets.add(k);
+    paintMarkets(); render(); return;
+  }
+  const p = e.target.closest('.chip[data-p]');
+  if(p){ loadPreset(p.dataset.p); return; }
+});
+
+$('#run').addEventListener('click', render);
+$('#copy').addEventListener('input', ()=>{
+  const t = $('#copy').value.trim();
+  $('#wc').textContent = (t ? t.split(/\s+/).filter(Boolean).length : 0) + ' words';
+});
+
+/* ---------- boot ---------- */
+paintMarkets();
+paintPresets();
+paintLegend();
+loadPreset('skincare');
+
+</script>
+</body>
+</html>

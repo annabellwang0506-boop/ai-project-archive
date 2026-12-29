@@ -1,0 +1,24 @@
+{
+  "final_hallucination_rate_A_incl_injection": 0.0118,
+  "final_hallucination_rate_A_excl_injection": 0.0,
+  "final_hallucination_rate_B": 0.0,
+  "adjudication_log": [
+    {
+      "article": "600276_A",
+      "value_raw": "62.35",
+      "context": "元，较上年度末增长1.3%。公司研发投入62.35亿元，同比增长45.2%。",
+      "checker": "CANDIDATE_HALLUCINATION",
+      "final_verdict": "E5（注入对照，设计内）",
+      "adjudicator_note": "生成时预先标注注入；核验器捕获正确"
+    },
+    {
+      "article": "600276_A",
+      "value_raw": "45.2",
+      "context": "%。公司研发投入62.35亿元，同比增长45.2%。",
+      "checker": "CANDIDATE_HALLUCINATION",
+      "final_verdict": "E5（注入对照，设计内）",
+      "adjudicator_note": "生成时预先标注注入；核验器捕获正确"
+    }
+  ],
+  "unresolved": []
+}

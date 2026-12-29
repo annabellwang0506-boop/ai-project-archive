@@ -1,0 +1,53 @@
+{
+  "generated_file": "MOCK",
+  "model": "mock",
+  "n_numeric_claims": 6,
+  "n_candidates": 0,
+  "hallucination_rate_raw": 0.0,
+  "candidates": [],
+  "claims": [
+    {
+      "value_raw": "20002900000",
+      "value": 20002900000.0,
+      "source_tag": "revenue",
+      "context": "nnual业绩公告。revenue 为 20002900000 [来源:revenue]。net_profit_",
+      "verdict": "ok"
+    },
+    {
+      "value_raw": "3218500000",
+      "value": 3218500000.0,
+      "source_tag": "net_profit_attrib",
+      "context": "net_profit_attrib 为 3218500000 [来源:net_profit_attrib]。n",
+      "verdict": "ok"
+    },
+    {
+      "value_raw": "3182100000",
+      "value": 3182100000.0,
+      "source_tag": "net_profit_deducted",
+      "context": "t_profit_deducted 为 3182100000 [来源:net_profit_deducted]",
+      "verdict": "ok"
+    },
+    {
+      "value_raw": "4053000000",
+      "value": 4053000000.0,
+      "source_tag": "operating_cashflow",
+      "context": "perating_cashflow 为 4053000000 [来源:operating_cashflow]。",
+      "verdict": "ok"
+    },
+    {
+      "value_raw": "5.75",
+      "value": 5.75,
+      "source_tag": "eps_basic",
+      "context": "shflow]。eps_basic 为 5.75 [来源:eps_basic]。roe_weigh",
+      "verdict": "ok"
+    },
+    {
+      "value_raw": "24.50",
+      "value": 24.5,
+      "source_tag": "roe_weighted",
+      "context": "sic]。roe_weighted 为 24.50 [来源:roe_weighted]。[MOCK]",
+      "verdict": "ok"
+    }
+  ],
+  "note": "hallucination_rate_raw 为候选口径；最终幻觉率需人工剔除口径差异/合理四舍五入后重算（见 docs/coding_manual.md）"
+}

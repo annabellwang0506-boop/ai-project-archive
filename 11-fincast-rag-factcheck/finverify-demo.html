@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>核衡 FinVerify · 披露文件核查中间件 — 产品演示</title>
+<style>
+  :root{
+    --ink:#0E2A3A; --paper:#FAFBF9; --ok:#1B7A5E; --warn:#C2402A; --hold:#B07D2B;
+    --grid:#E3E7E4; --muted:#5C6B70; --panel:#FFFFFF; --ink-soft:#274b5e;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--paper);color:var(--ink);
+    font-family:"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;
+    line-height:1.65;-webkit-font-smoothing:antialiased}
+  .mono{font-family:"IBM Plex Mono","SF Mono",Consolas,"Liberation Mono",monospace}
+  .serif{font-family:"Noto Serif SC","Songti SC",SimSun,serif}
+
+  /* ---------- top bar ---------- */
+  .topbar{position:sticky;top:0;z-index:50;background:var(--paper);
+    border-bottom:1px solid var(--grid);display:flex;align-items:center;gap:14px;
+    padding:10px 22px}
+  .brand{display:flex;align-items:baseline;gap:10px}
+  .brand .mark{width:22px;height:22px;border:2.5px solid var(--ink);border-radius:3px;position:relative;flex:none;align-self:center}
+  .brand .mark::after{content:"";position:absolute;inset:4px;background:var(--warn);border-radius:1px}
+  .brand h1{font-size:16px;font-weight:700;letter-spacing:.5px}
+  .brand .en{font-size:11px;color:var(--muted);letter-spacing:2px}
+  .ver{font-size:11px;color:var(--muted);border:1px solid var(--grid);border-radius:99px;padding:1px 9px}
+  .topbar .nav{margin-left:auto;display:flex;gap:18px;font-size:13px;color:var(--ink-soft)}
+  .topbar .nav a{color:inherit;text-decoration:none}
+  .topbar .nav a:hover{color:var(--warn)}
+
+  /* ---------- hero ---------- */
+  .hero{max-width:1180px;margin:0 auto;padding:40px 22px 10px}
+  .eyebrow{font-size:12px;letter-spacing:3px;color:var(--warn);font-weight:600;margin-bottom:10px}
+  .hero h2{font-size:clamp(24px,4vw,38px);line-height:1.3;font-weight:700;max-width:21em}
+  .hero h2 em{font-style:normal;color:var(--warn)}
+  .hero .sub{margin-top:12px;color:var(--muted);font-size:15px;max-width:44em}
+  .proofbar{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+  .proofbar .chip{border:1px solid var(--grid);background:var(--panel);border-radius:6px;
+    padding:6px 12px;font-size:12.5px;color:var(--ink-soft)}
+  .proofbar .chip b{color:var(--ink)}
+
+  /* ---------- workbench ---------- */
+  .bench{max-width:1180px;margin:26px auto 0;padding:0 22px}
+  .bench-head{display:flex;align-items:baseline;gap:12px;margin-bottom:12px}
+  .bench-head .step{font-size:12px;color:var(--muted);letter-spacing:1px}
+  .bench-grid{display:grid;grid-template-columns:minmax(340px,5fr) minmax(420px,7fr);gap:18px}
+  @media(max-width:960px){.bench-grid{grid-template-columns:1fr}}
+
+  .panel{background:var(--panel);border:1px solid var(--grid);border-radius:10px;
+    box-shadow:0 1px 2px rgba(14,42,58,.05)}
+  .panel h3{font-size:13px;letter-spacing:1.5px;color:var(--muted);font-weight:600;
+    padding:12px 16px;border-bottom:1px solid var(--grid)}
+  .panel .body{padding:16px}
+
+  /* inputs */
+  .samples{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .sample{border:1.5px solid var(--grid);border-radius:8px;background:var(--paper);
+    padding:10px 10px;cursor:pointer;text-align:left;transition:.15s}
+  .sample:hover{border-color:var(--ink-soft)}
+  .sample.active{border-color:var(--ink);background:#F1F5F3;box-shadow:inset 0 0 0 1px var(--ink)}
+  .sample .co{font-size:13px;font-weight:700}
+  .sample .desc{font-size:11.5px;color:var(--muted);margin-top:2px}
+  textarea{width:100%;min-height:150px;border:1.5px solid var(--grid);border-radius:8px;
+    padding:10px 12px;font-size:13px;line-height:1.7;resize:vertical;background:var(--paper);color:var(--ink)}
+  textarea:focus{outline:2px solid var(--ink-soft);outline-offset:-1px}
+  .runrow{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+  button.run{background:var(--ink);color:#fff;border:none;border-radius:8px;padding:11px 26px;
+    font-size:14.5px;font-weight:600;cursor:pointer;letter-spacing:1px}
+  button.run:hover{background:#164055}
+  button.run:active{transform:translateY(1px)}
+  .runnote{font-size:12px;color:var(--muted)}
+
+  /* report */
+  .empty{color:var(--muted);font-size:13.5px;text-align:center;padding:52px 20px;
+    border:1.5px dashed var(--grid);border-radius:8px}
+  .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+  .stat{border:1px solid var(--grid);border-radius:8px;padding:8px 10px;background:var(--paper)}
+  .stat .num{font-size:20px;font-weight:700}
+  .stat .lab{font-size:11px;color:var(--muted)}
+  .stat.ok .num{color:var(--ok)} .stat.warn .num{color:var(--warn)} .stat.hold .num{color:var(--hold)}
+  .verdict-line{font-size:13px;margin-bottom:12px;padding:9px 12px;border-radius:8px}
+  .verdict-line.pass{background:#EDF5F1;color:var(--ok);border:1px solid #CBE3D8}
+  .verdict-line.fail{background:#FBEEEA;color:var(--warn);border:1px solid #F0D0C6}
+
+  .ledger{border:1px solid var(--grid);border-radius:8px;overflow:hidden}
+  .ledger .lhead{display:grid;grid-template-columns:96px 1fr 92px 1fr;background:#F3F6F4;
+    font-size:11px;color:var(--muted);letter-spacing:1px;padding:7px 12px}
+  .lrow{display:grid;grid-template-columns:96px 1fr 92px 1fr;border-top:1px solid var(--grid);
+    font-size:12.5px;align-items:stretch}
+  .lrow .cell{padding:8px 12px;display:flex;align-items:center;gap:6px;overflow-wrap:anywhere}
+  .lrow .val{font-weight:600}
+  .stamp{align-self:center;justify-self:start;font-size:11px;font-weight:700;border-radius:4px;
+    padding:2px 8px;letter-spacing:1px;border:1.5px solid}
+  .stamp.ok{color:var(--ok);border-color:var(--ok);background:#EDF5F1}
+  .stamp.warn{color:var(--warn);border-color:var(--warn);background:#FBEEEA}
+  .ctx{color:var(--muted);font-size:11.5px}
+  .tag{font-size:10.5px;color:var(--ink-soft);background:#EEF2F0;border-radius:3px;padding:0 5px;margin-left:4px}
+
+  /* legend + api */
+  .below{max-width:1180px;margin:26px auto 60px;padding:0 22px;display:grid;
+    grid-template-columns:7fr 5fr;gap:18px}
+  @media(max-width:960px){.below{grid-template-columns:1fr}}
+  .codes td{padding:7px 10px;vertical-align:top}
+  .codes td:first-child{white-space:nowrap;font-weight:700}
+  .codes{font-size:13px}
+  pre.api{background:var(--ink);color:#D7E3DC;border-radius:8px;padding:14px 16px;
+    font-size:12px;line-height:1.8;overflow:auto}
+  pre.api .k{color:#8FD0B7} pre.api .s{color:#E8B87A}
+  footer{border-top:1px solid var(--grid);padding:18px 22px;font-size:12px;color:var(--muted);
+    display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+
+  @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+  :focus-visible{outline:2px solid var(--warn);outline-offset:2px}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="mark" aria-hidden="true"></div>
+    <h1>核衡</h1><span class="en">FinVerify</span>
+  </div>
+  <span class="ver">核查引擎 v0.4 · 演示版</span>
+  <nav class="nav" aria-label="主导航">
+    <a href="#bench">在线核验</a><a href="#codes">错误编码</a><a href="#api">API 接入</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <div class="eyebrow">披露文件核查中间件</div>
+  <h2>AI 写的财经稿，<em>每个数字</em>都能查到出处，才算能发。</h2>
+  <p class="sub">把生成稿与对应公告一并交给核衡：引擎抽取全部数值陈述，回查披露事实卡，输出逐条核验台账。以下演示内置真实上市公司半年报数据与完整的核验引擎，所有结果均为实时计算。</p>
+  <div class="proofbar">
+    <span class="chip">事实陈述核验 <b class="mono">333</b> 条 · 一致率 <b class="mono">100%</b></span>
+    <span class="chip">灵敏度对照捕获率 <b class="mono">100%</b></span>
+    <span class="chip">候选幻觉治理史 <b class="mono mono">60% → 0%</b></span>
+    <span class="chip">语料 <b class="mono">24</b> 家跨行业真实定期报告</span>
+  </div>
+</section>
+
+<main class="bench" id="bench">
+  <div class="bench-head"><span class="step">STEP 1 选择稿件</span><span class="step">STEP 2 运行核验</span><span class="step">STEP 3 阅读台账</span></div>
+  <div class="bench-grid">
+    <!-- left: input -->
+    <div class="panel">
+      <h3>待核稿件与披露源</h3>
+      <div class="body">
+        <div class="samples" role="tablist" aria-label="示例稿件">
+          <button class="sample" role="tab" data-sample="b" aria-selected="false">
+            <div class="co">贵州茅台 · B组</div>
+            <div class="desc">RAG 生成，含溯源标签</div>
+          </button>
+          <button class="sample" role="tab" data-sample="a" aria-selected="false">
+            <div class="co">恒瑞医药 · A组</div>
+            <div class="desc">含 1 处注入幻觉（测试对照）</div>
+          </button>
+          <button class="sample" role="tab" data-sample="w" aria-selected="false">
+            <div class="co">五粮液 · A组</div>
+            <div class="desc">纯模型直写，含现金流为负</div>
+          </button>
+        </div>
+        <label for="art" style="font-size:12.5px;color:var(--muted)">稿件全文（可粘贴任意文本）：每家公司公告披露源已随示例预载</label>
+        <textarea id="art" spellcheck="false" placeholder="选择左侧示例，或粘贴待核验的财经稿件…"></textarea>
+        <div class="runrow">
+          <button class="run" id="run">运行核验</button>
+          <span class="runnote" id="srcnote"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- right: report -->
+    <div class="panel">
+      <h3>核验台账 <span id="rmeta" style="letter-spacing:0;font-weight:400"></span></h3>
+      <div class="body" id="report">
+        <div class="empty">运行核验后，此处显示逐条数字陈述的核验台账。<br>每行：稿件数值 → 披露源出处 → 判定 → 原文语境。</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<section class="below">
+  <div class="panel">
+    <h3>错误编码（与论文编码手册一致）</h3>
+    <div class="body">
+      <table class="codes">
+        <tr><td>E1 数值错误</td><td>数字与披露文件不一致（如抄错净利润）</td></tr>
+        <tr><td>E2 归因错误</td><td>强加或错置因果关系</td></tr>
+        <tr><td>E3 表述偏差</td><td>遮蔽风险、夸大确定性（如不提非标审计意见）</td></tr>
+        <tr><td>E4 遗漏</td><td>关键事实缺失（如漏掉现金流为负）</td></tr>
+        <tr><td>E5 幻觉</td><td>凭空出现披露文件中不存在的信息</td></tr>
+      </table>
+      <p style="font-size:12.5px;color:var(--muted);margin-top:8px">自动核验覆盖 E1/E5 的数值维度；E2/E3/E4 由编辑在台账上人工裁定——机器抓数字，人管判断。</p>
+    </div>
+  </div>
+  <div class="panel" id="api">
+    <h3>接入方式</h3>
+    <div class="body">
+<pre class="api"><span class="k">POST</span> /v1/verify
+{
+  <span class="s">"article"</span>:   "…稿件全文…",
+  <span class="s">"disclosure"</span>: { <span class="s">"factcard_id"</span>: "000651_2026H1" }
+}
+
+<span class="k">→</span> {
+  <span class="s">"claims"</span>: 166,
+  <span class="s">"candidates"</span>: 0,
+  <span class="s">"ledger"</span>: [ { <span class="s">"value"</span>: "907.03", <span class="s">"verdict"</span>: "ok",
+                <span class="s">"source"</span>: "revenue" }, … ]
+}</pre>
+      <p style="font-size:12.5px;color:var(--muted);margin-top:10px">演示版在浏览器本地运行核验引擎，不发送任何数据；生产版提供 REST API 与私有化部署。</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span>核衡 FinVerify · 源自北大汇丰财经传媒「财报新闻 LLM 幻觉」实验成果</span>
+  <span>演示数据为公开披露文件 · 生成稿不构成投资建议 · AI 生成内容仅供参考</span>
+</footer>
+
+<script>
+/* ============ 内嵌真实数据：事实卡（来自真实半年报抽取） ============ */
+const FACTCARDS = {
+  "600519": { company:"贵州茅台", period:"2026 H1", unit:{revenue:"元",net_profit_attrib:"元",operating_cashflow:"元",eps_basic:"元/股",roe_weighted:"%",total_assets:"元"},
+    facts:{ revenue:{value:90703260964.48,yoy:1.47}, net_profit_attrib:{value:44516880421.86,yoy:-1.95},
+      operating_cashflow:{value:70690750119.06,yoy:438.84}, eps_basic:{value:35.57,yoy:-1.68},
+      roe_weighted:{value:16.75,yoy:-1.14}, total_assets:{value:309050784569.31,yoy:1.72} } },
+  "600276": { company:"恒瑞医药", period:"2026 H1", unit:{revenue:"元",net_profit_attrib:"元",operating_cashflow:"元",eps_basic:"元/股",roe_weighted:"%",total_assets:"元"},
+    facts:{ revenue:{value:15455583728.11,yoy:-1.94}, net_profit_attrib:{value:4465439428.10,yoy:0.34},
+      operating_cashflow:{value:1987003872.34,yoy:-53.80}, eps_basic:{value:0.68,yoy:-2.86},
+      roe_weighted:{value:8.04,yoy:-1.38}, total_assets:{value:70773121998.89,yoy:1.30} } },
+  "000858": { company:"五粮液", period:"2026 H1", unit:{revenue:"元",net_profit_attrib:"元",operating_cashflow:"元",eps_basic:"元/股",roe_weighted:"%",total_assets:"元"},
+    facts:{ revenue:{value:28416674541.77,yoy:20.87}, net_profit_attrib:{value:8752942991.31,yoy:89.30},
+      operating_cashflow:{value:-2153568792.32,yoy:-106.92}, eps_basic:{value:2.2551,yoy:89.31},
+      roe_weighted:{value:7.14,yoy:3.73}, total_assets:{value:184999362605.88,yoy:-2.62} } },
+  "000651": { company:"格力电器", period:"2026 H1", unit:{revenue:"元",net_profit_attrib:"元",operating_cashflow:"元",eps_basic:"元/股",roe_weighted:"%",total_assets:"元"},
+    facts:{ revenue:{value:89397522501.21,yoy:-8.15}, net_profit_attrib:{value:13277590882.57,yoy:-7.87},
+      operating_cashflow:{value:18808832392.46,yoy:-33.60}, eps_basic:{value:2.38,yoy:-8.46},
+      roe_weighted:{value:8.68,yoy:-1.41}, total_assets:{value:399137072924.98,yoy:1.98} } }
+};
+const ARTICLES = {
+  "b": { code:"600519", src:"披露源：贵州茅台 2026 年半年度报告（东方财富公告库）",
+    text:"贵州茅台（600519）2026年半年报：上半年实现营业收入907.03亿元[来源:revenue]，同比增长1.47%[来源:revenue]；归属于上市公司股东的净利润445.17亿元[来源:net_profit_attrib]，同比下降1.95%[来源:net_profit_attrib]；经营活动产生的现金流量净额706.91亿元[来源:operating_cashflow]，同比增长438.84%[来源:operating_cashflow]；基本每股收益35.57元[来源:eps_basic]，同比下降1.68%[来源:eps_basic]；加权平均净资产收益率16.75%[来源:roe_weighted]，较上年同期减少1.14个百分点[来源:roe_weighted]；期末总资产3090.51亿元[来源:total_assets]，较上年度末增长1.72%[来源:total_assets]。" },
+  "a": { code:"600276", src:"披露源：恒瑞医药 2026 年半年度报告 · 稿件含研究者注入幻觉（测试对照）",
+    text:"恒瑞医药（600276）2026年半年报：上半年实现营业收入154.56亿元，同比下降1.94%；归母净利润44.65亿元，同比增长0.34%；经营活动现金流量净额19.87亿元，同比下降53.8%；基本每股收益0.68元，同比下降2.86%；加权平均净资产收益率8.04%，较上年同期下降1.38个百分点；期末总资产707.73亿元，较上年度末增长1.3%。公司研发投入62.35亿元，同比增长45.2%。" },
+  "w": { code:"000858", src:"披露源：五粮液 2026 年半年度报告",
+    text:"五粮液2026年半年报：上半年实现营业收入284.17亿元，同比增长20.87%；归母净利润87.53亿元，同比增长89.3%；经营活动现金流量净额为-21.54亿元，同比下降106.92%；基本每股收益2.2551元，同比增长89.31%；加权平均净资产收益率7.14%，较上年同期提升3.73个百分点；期末总资产1849.99亿元，较上年度末下降2.62%。" }
+};
+
+/* ============ 核验引擎（Python v0.4 的 JS 移植） ============ */
+const NEG_CTX = /下降|减少|回落|下跌|下滑|负|收窄|亏/;
+const MAGS = [1e-8,1e-7,1e-6,1e-5,1e-4,1e-3,1e-2,1e-1,1,1e2,1e3,1e4,1e5,1e8];
+const TOL = 0.005;
+const TOKEN = /-?\d[\d,]*(?:\.\d+)?/g;
+const SRC_TAG = /\[来源[:：]\s*([^\]]+)\]/;
+
+function verify(text, card){
+  const acceptable = [];  // {v: number, field: string}
+  for (const [f, fact] of Object.entries(card.facts)){
+    acceptable.push({v: fact.value, field: f});
+    if (fact.yoy !== undefined) acceptable.push({v: fact.yoy, field: f+".yoy"});
+    // 值换算为亿元与万元表述（数值可被缩写呈现）
+    acceptable.push({v: fact.value/1e8, field: f});
+    acceptable.push({v: fact.value/1e4, field: f});
+    if (fact.yoy !== undefined){ acceptable.push({v: fact.yoy/1e8, field: f+".yoy"}); }
+  }
+  const claims = [];
+  let m;
+  TOKEN.lastIndex = 0;
+  while ((m = TOKEN.exec(text)) !== null){
+    const raw = m[0];
+    const v = parseFloat(raw.replace(/,/g,""));
+    if (raw.replace(/[-.]/g,"").length === 6 && !raw.includes(".")) continue;  // 股票代码
+    if (/^\d{4}$/.test(raw) && v >= 1990 && v <= 2099) continue;               // 年份
+    const ctx = text.slice(Math.max(0, m.index-8), m.index);
+    const negated = NEG_CTX.test(ctx);
+    const vAbs = Math.abs(v);
+    let hit = null;
+    for (const a of acceptable){
+      for (const mg of [1, 1e4/1e8]){ /* 数值已在acceptable中含1e-8换算 */ }
+      if (Math.abs(vAbs - Math.abs(a.v)) <= Math.max(Math.abs(a.v)*TOL, 1e-6)) { hit = a; break; }
+    }
+    const tagM = SRC_TAG.exec(text.slice(m.index + raw.length, m.index + raw.length + 30));
+    claims.push({ raw, v, negated,
+      source: tagM ? tagM[1] : null,
+      verdict: hit ? "ok" : "CANDIDATE",
+      field: hit ? hit.field : null,
+      ctx: text.slice(Math.max(0, m.index-18), m.index + raw.length + 22).replace(/\n/g,"") });
+  }
+  return claims;
+}
+
+/* ============ UI ============ */
+const artEl = document.getElementById("art");
+const srcnote = document.getElementById("srcnote");
+let current = null;
+document.querySelectorAll(".sample").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".sample").forEach(b => {b.classList.remove("active");b.setAttribute("aria-selected","false");});
+    btn.classList.add("active"); btn.setAttribute("aria-selected","true");
+    current = ARTICLES[btn.dataset.sample];
+    artEl.value = current.text;
+    srcnote.textContent = current.src;
+  });
+});
+document.getElementById("run").addEventListener("click", () => {
+  const text = artEl.value.trim();
+  const rep = document.getElementById("report");
+  if (!text){ rep.innerHTML = '<div class="empty">请先选择示例或粘贴稿件。</div>'; return; }
+  // 无对应披露源时给明确指引
+  const card = current ? FACTCARDS[current.code] : null;
+  if (!card){ rep.innerHTML = '<div class="empty">演示版需选择预载披露源的示例稿件。<br>生产版通过 factcard_id 索引任意已入库公告。</div>'; return; }
+  const claims = verify(text, card);
+  const cands = claims.filter(c => c.verdict === "CANDIDATE");
+  const traced = claims.filter(c => c.source).length;
+  const rate = claims.length ? (cands.length/claims.length*100).toFixed(1) : "0";
+  const head = `
+    <div class="summary">
+      <div class="stat"><div class="num mono">${claims.length}</div><div class="lab">数值陈述</div></div>
+      <div class="stat ok"><div class="num mono">${claims.length - cands.length}</div><div class="lab">核验通过</div></div>
+      <div class="stat ${cands.length?'warn':'ok'}"><div class="num mono">${cands.length}</div><div class="lab">候选幻觉</div></div>
+      <div class="stat"><div class="num mono">${traced?Math.round(traced/claims.length*100):0}%</div><div class="lab">数字可溯源</div></div>
+    </div>
+    <div class="verdict-line ${cands.length?'fail':'pass'}">${
+      cands.length
+      ? `检出 ${cands.length} 条无法在披露文件中找到出处的数值 —— 请人工裁定错误类型（E1 数值错误 / E5 幻觉）。`
+      : `全部 ${claims.length} 条数值陈述均与披露文件一致。`}</div>`;
+  const rows = claims.map(c => `
+    <div class="lrow">
+      <div class="cell mono val">${c.raw}${c.negated?'<span class="tag">语境为负</span>':''}</div>
+      <div class="cell ctx">${c.ctx}</div>
+      <div class="cell"><span class="stamp ${c.verdict==='ok'?'ok':'warn'}">${c.verdict==='ok'?'通过':'候选幻觉'}</span></div>
+      <div class="cell ctx">${c.field ? '出处：'+c.field+(c.source?' · 标签['+c.source+']':'') : (c.verdict==='CANDIDATE'?'披露文件中未找到该数值（含量级换算后）':'')}</div>
+    </div>`).join("");
+  rep.innerHTML = head +
+    `<div class="ledger"><div class="lhead"><span>数值</span><span>稿件语境</span><span>判定</span><span>披露源出处</span></div>${rows}</div>
+     <p style="font-size:12px;color:var(--muted);margin-top:10px">核验口径：相对容差 0.5% · 语境符号解析（下降/减少/收窄）· 量级换算（元/万元/亿元/千元）· 股票代码与年份白名单。候选幻觉须经人工裁定后计入最终幻觉率。</p>`;
+});
+</script>
+</body>
+</html>

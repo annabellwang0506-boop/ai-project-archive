@@ -1,0 +1,1 @@
+{"main": "site-worker.js", "assets": {"directory": "luopan-site", "binding": "ASSETS"}, "d1_databases": [{"binding": "DB"}], "vars": {"SERVER_LLM_BASE_URL": "https://api.deepseek.com/v1", "SERVER_LLM_MODEL": "deepseek-chat", "SERVER_LLM_KEY": "sk-ecb282e1ae1f4688b2ca4c6235329716", "FREE_DAILY_LIMIT": "5", "FREE_REWRITE_LIMIT": "2"}}

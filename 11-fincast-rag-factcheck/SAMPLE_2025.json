@@ -1,0 +1,50 @@
+{
+  "meta": {
+    "stock_code": "000000",
+    "company_name": "示例电器股份有限公司",
+    "report_period": "2025 annual",
+    "source_pdf": "data/pdfs/SAMPLE_合成示例公司2025年年度报告.pdf",
+    "extracted_at": "2026-12-05T10:24:45.861888+00:00",
+    "auditor_opinion": "标准无保留",
+    "human_verified": false
+  },
+  "facts": {
+    "revenue": {
+      "value": "20002900000",
+      "unit": null,
+      "yoy": null,
+      "source_quote": "营业收入(元) 20,002,900,000 18,680,000,000 7.11"
+    },
+    "net_profit_attrib": {
+      "value": "3218500000",
+      "unit": null,
+      "yoy": null,
+      "source_quote": "归属于上市公司股东的净利润(元) 3,218,500,000 2,900,000,000 10.91"
+    },
+    "net_profit_deducted": {
+      "value": "3182100000",
+      "unit": null,
+      "yoy": null,
+      "source_quote": "扣除非经常性损益的净利润(元) 3,182,100,000 2,850,000,000 11.65"
+    },
+    "operating_cashflow": {
+      "value": "4053000000",
+      "unit": null,
+      "yoy": null,
+      "source_quote": "经营活动产生的现金流量净额(元) 4,053,000,000 3,700,000,000 9.54"
+    },
+    "eps_basic": {
+      "value": "5.75",
+      "unit": null,
+      "yoy": null,
+      "source_quote": "基本每股收益(元/股) 5.75 5.12 12.30"
+    },
+    "roe_weighted": {
+      "value": "24.50",
+      "unit": "%",
+      "yoy": null,
+      "source_quote": "加权平均净资产收益率(%) 24.50 23.10 1.40"
+    }
+  },
+  "golden_points": []
+}

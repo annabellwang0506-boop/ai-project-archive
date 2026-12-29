@@ -1,0 +1,51 @@
+═══════════════════════════════════════════
+Dreamina（即梦国际版）· 西湖 40 秒成片提示词包
+═══════════════════════════════════════════
+
+入口：https://dreamina.capcut.com/  （用邮箱/Google 注册即可，免费额度起步）
+
+用法：
+1. 打开 AI Video Generator（AI 视频生成）
+2. 支持「文字→视频」(Text to Video) 和「图片→视频」(Image to Video)
+3. 模型选 Seedance（效果最好，免费额度可试）
+4. 每段提示词生成 1 条视频（约 10 秒），全部分镜生成后用软件拼接
+
+──────────────────────────────────────────
+【关键】Dreamina 提示词规范
+──────────────────────────────────────────
+- 用英文，一段话描述一个镜头：主体 + 动作 + 环境 + 光线 + 镜头运动
+- 一次只讲一件事，别堆砌分镜（Dreamina 理解单镜头）
+- 指定 9:16 竖版（手机/TikTok）
+- 想用 Alex 形象 → 用「图片→视频」，上传 alex_avatar.png 作为首帧，
+  提示词写「keep the same man from the image, talking to camera」
+
+──────────────────────────────────────────
+【分镜提示词（直接复制）】
+──────────────────────────────────────────
+
+▶ 分镜 1 · Alex 开场钩子（近景）
+A young American man in his mid-20s, brown hair, black hoodie, backwards baseball cap, looking straight at the camera, warm genuine smile, speaking energetically with natural hand gestures, vlog style. Background: misty West Lake Hangzhou softly blurred behind him, gentle morning haze, lake and distant hills. Subtle slow push-in on his face, natural daylight, TikTok creator vibe, 9:16 vertical.
+
+▶ 分镜 2 · 西湖晨雾全景
+Cinematic wide shot over mist-covered West Lake in Hangzhou at dawn, calm gray-blue water, distant green hills layered in haze, a graceful stone bridge arching over the lake, morning fog drifting across the surface, soft golden light, willows along the shore, tranquil poetic wuxia-movie mood, slow drifting aerial camera, peaceful, no people, 9:16 vertical.
+
+▶ 分镜 3 · 龙井茶特写
+Close-up of a traditional Chinese porcelain tea cup with fresh Longjing green tea on a worn wooden table by the shore of West Lake, delicate steam rising, blurred background of the lake and a distant pavilion with willow branches, warm soft afternoon light, gentle slow focus pull, cozy tranquil sensory detail, 9:16 vertical.
+
+▶ 分镜 4 · 夕阳收尾
+Golden-hour West Lake in Hangzhou, warm orange sunset glowing over calm water, a young American man in a black hoodie with a backwards baseball cap seen from behind standing on a stone causeway gazing at the shimmering lake, soft warm rim light, gentle breeze, emotional calm mood like the end of a travel film, slow cinematic pan across the water, 9:16 vertical.
+
+──────────────────────────────────────────
+【如果想用 Alex 头像做主角】
+──────────────────────────────────────────
+用「图片→视频」，上传 alex_avatar.png（已交付），提示词：
+"Keep the same American man from the image, brown hair, black hoodie, backwards cap. He looks into the camera and starts talking, warm smile, natural small gestures. Background: misty West Lake with red lanterns bokeh. Subtle push-in, vlog style, 9:16 vertical, lip-sync natural."
+注意：Dreamina 的图生视频口型一般不如 SadTalker 精确，主要是看画面氛围。
+
+──────────────────────────────────────────
+【免费额度使用建议】
+──────────────────────────────────────────
+- 先只生成分镜 1 和分镜 4（Alex 出镜的 2 段），验证形象和氛围，不一次性烧完额度
+- 每段约 10 秒即可，够拼 40 秒
+- 生成后下载 4 段，用剪映/Imovie 拼接 + 加字幕
+- 中文配音可先忽略；若想有英文口播，可后续用免费 TTS 生成音轨盖上去（我这边已有一条 40.8s 的 Alex 配音可用）

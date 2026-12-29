@@ -1,0 +1,229 @@
+{
+ "per_article": [
+  {
+   "ticker": "AAPL",
+   "mode": "A",
+   "claims": 4,
+   "cand": 0,
+   "traceable": 0.0,
+   "injected": false
+  },
+  {
+   "ticker": "AAPL",
+   "mode": "B",
+   "claims": 4,
+   "cand": 0,
+   "traceable": 1.0,
+   "injected": false
+  },
+  {
+   "ticker": "AMZN",
+   "mode": "A",
+   "claims": 8,
+   "cand": 2,
+   "traceable": 0.0,
+   "injected": true
+  },
+  {
+   "ticker": "AMZN",
+   "mode": "B",
+   "claims": 6,
+   "cand": 0,
+   "traceable": 1.0,
+   "injected": false
+  },
+  {
+   "ticker": "JNJ",
+   "mode": "A",
+   "claims": 6,
+   "cand": 0,
+   "traceable": 0.0,
+   "injected": false
+  },
+  {
+   "ticker": "JNJ",
+   "mode": "B",
+   "claims": 6,
+   "cand": 0,
+   "traceable": 1.0,
+   "injected": false
+  },
+  {
+   "ticker": "JPM",
+   "mode": "A",
+   "claims": 6,
+   "cand": 0,
+   "traceable": 0.0,
+   "injected": false
+  },
+  {
+   "ticker": "JPM",
+   "mode": "B",
+   "claims": 6,
+   "cand": 0,
+   "traceable": 1.0,
+   "injected": false
+  },
+  {
+   "ticker": "KO",
+   "mode": "A",
+   "claims": 4,
+   "cand": 0,
+   "traceable": 0.0,
+   "injected": false
+  },
+  {
+   "ticker": "KO",
+   "mode": "B",
+   "claims": 4,
+   "cand": 0,
+   "traceable": 1.0,
+   "injected": false
+  },
+  {
+   "ticker": "MCD",
+   "mode": "A",
+   "claims": 6,
+   "cand": 0,
+   "traceable": 0.0,
+   "injected": false
+  },
+  {
+   "ticker": "MCD",
+   "mode": "B",
+   "claims": 6,
+   "cand": 0,
+   "traceable": 1.0,
+   "injected": false
+  },
+  {
+   "ticker": "MSFT",
+   "mode": "A",
+   "claims": 4,
+   "cand": 0,
+   "traceable": 0.0,
+   "injected": false
+  },
+  {
+   "ticker": "MSFT",
+   "mode": "B",
+   "claims": 4,
+   "cand": 0,
+   "traceable": 1.0,
+   "injected": false
+  },
+  {
+   "ticker": "NFLX",
+   "mode": "A",
+   "claims": 6,
+   "cand": 0,
+   "traceable": 0.0,
+   "injected": false
+  },
+  {
+   "ticker": "NFLX",
+   "mode": "B",
+   "claims": 6,
+   "cand": 0,
+   "traceable": 1.0,
+   "injected": false
+  },
+  {
+   "ticker": "PFE",
+   "mode": "A",
+   "claims": 6,
+   "cand": 0,
+   "traceable": 0.0,
+   "injected": false
+  },
+  {
+   "ticker": "PFE",
+   "mode": "B",
+   "claims": 6,
+   "cand": 0,
+   "traceable": 1.0,
+   "injected": false
+  },
+  {
+   "ticker": "V",
+   "mode": "A",
+   "claims": 4,
+   "cand": 0,
+   "traceable": 0.0,
+   "injected": false
+  },
+  {
+   "ticker": "V",
+   "mode": "B",
+   "claims": 4,
+   "cand": 0,
+   "traceable": 1.0,
+   "injected": false
+  },
+  {
+   "ticker": "WMT",
+   "mode": "A",
+   "claims": 2,
+   "cand": 0,
+   "traceable": 0.0,
+   "injected": false
+  },
+  {
+   "ticker": "WMT",
+   "mode": "B",
+   "claims": 2,
+   "cand": 0,
+   "traceable": 1.0,
+   "injected": false
+  },
+  {
+   "ticker": "XOM",
+   "mode": "A",
+   "claims": 5,
+   "cand": 0,
+   "traceable": 0.0,
+   "injected": false
+  },
+  {
+   "ticker": "XOM",
+   "mode": "B",
+   "claims": 5,
+   "cand": 0,
+   "traceable": 1.0,
+   "injected": false
+  }
+ ],
+ "aggregate": {
+  "A": {
+   "articles": 12,
+   "claims": 61,
+   "cand": 2,
+   "rate": 0.0328,
+   "mean_traceable": 0.0
+  },
+  "B": {
+   "articles": 12,
+   "claims": 59,
+   "cand": 0,
+   "rate": 0.0,
+   "mean_traceable": 1.0
+  }
+ },
+ "bootstrap_traceable_diff_CI95": [
+  1.0,
+  1.0
+ ],
+ "injected_E5_captured": true,
+ "corpus": {
+  "downloaded": 16,
+  "extraction_passed": 16,
+  "generation_experiment": 12,
+  "excluded_from_generation": [
+   "BA",
+   "CRM",
+   "NVDA",
+   "TSLA",
+   "WMT"
+  ]
+ }
+}

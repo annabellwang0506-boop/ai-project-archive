@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 创业方向决策罗盘 · 方向评估交互 DEMO</title>
+<style>
+:root{--paper:#F5F4EF;--panel:#fff;--ink:#20242B;--mut:#6B7280;--line:#E2E0D8;--acc:#B4552D;--good:#0E7A52;--warn:#B98918}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;line-height:1.6}
+.wrap{max-width:1020px;margin:0 auto;padding:36px 22px 80px}
+header h1{font-size:26px;letter-spacing:.02em}
+header .sub{color:var(--mut);font-size:13px;margin-top:6px}
+.rule{height:3px;background:linear-gradient(90deg,var(--acc) 0 60px,var(--line) 60px);margin:16px 0 26px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px 20px;margin-bottom:18px}
+.card h2{font-size:15px;margin-bottom:12px}
+.card h2 .tag{font-size:11px;color:var(--mut);font-weight:400;margin-left:8px}
+.wrow{display:flex;align-items:center;gap:12px;padding:7px 0;flex-wrap:wrap}
+.wrow label{flex:0 0 190px;font-size:13.5px}
+.wrow input[type=range]{flex:1;min-width:160px;accent-color:var(--acc)}
+.wrow .wv{flex:0 0 46px;text-align:right;font-variant-numeric:tabular-rows;font-family:ui-monospace,monospace;font-size:13px;color:var(--acc);font-weight:600}
+.rank{display:flex;flex-direction:column;gap:9px}
+.rrow{border:1px solid var(--line);border-radius:6px;padding:11px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;background:#FDFCFA}
+.rrow:hover{border-color:var(--acc)}
+.rrow.top{border-color:var(--acc);background:#FBF4EF}
+.rrow .no{flex:0 0 30px;font-family:ui-monospace,monospace;color:var(--mut);font-size:13px}
+.rrow .nm{font-weight:600;font-size:14.5px;flex:1;min-width:0}
+.rrow .bar{flex:0 0 180px;height:9px;background:var(--line);border-radius:5px;overflow:hidden}
+.rrow .bar i{display:block;height:100%;background:var(--acc);border-radius:5px;transition:width .3s}
+.rrow .sc{flex:0 0 58px;text-align:right;font-family:ui-monospace,monospace;font-weight:600;font-size:14px}
+.detail{display:none;margin-top:10px;font-size:13px;color:#3A3F48;border-top:1px dashed var(--line);padding-top:10px}
+.detail.on{display:block}
+.detail b{color:var(--ink)}
+.hint{font-size:12px;color:var(--mut);margin-top:10px}
+footer{margin-top:26px;font-size:11.5px;color:var(--mut);border-top:1px solid var(--line);padding-top:14px;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>AI 创业方向决策罗盘</h1>
+  <div class="sub">原创决策辅助工具 · 交互评估 DEMO</div>
+</header>
+<div class="rule"></div>
+
+<div class="card">
+  <h2>① 你的优先级权重<span class="tag">拖动滑块，排序实时重算</span></h2>
+  <div id="weights"></div>
+  <div class="hint">默认权重按咨询结论预置：背景契合优先、竞争烈度敏感、合规红线一票慎重。</div>
+</div>
+
+<div class="card">
+  <h2>② 八个候选方向 · 实时排序<span class="tag">点击展开各方向依据</span></h2>
+  <div class="rank" id="rank"></div>
+</div>
+
+<footer>
+  评分模型：加权求和（各维度 1–5 分 × 权重）。八个方向与维度评分取自原咨询项目的方向推荐表与后续落地情况（部分方向已实际成项目：分发 Agent、量化因子、事实核验、危机沙盘、数字人产线——见本仓库其他目录）。本 DEMO 为决策辅助工具，非投资建议。<br>
+  原会话回放： LINK.md）
+</footer>
+</div>
+
+<script>
+"use strict";
+const DIMS=[
+  {k:"fit",n:"背景契合（传播学×金融）"},
+  {k:"cost",n:"启动成本低"},
+  {k:"speed",n:"变现速度快"},
+  {k:"comp",n:"竞争烈度低"},
+  {k:"comp",n:"",skip:true},
+  {k:"risk",n:"合规风险低"},
+  {k:"show",n:"可展示性/作品集价值"}
+];
+const W_DEF={fit:5,cost:3,speed:4,comp:4,risk:4,show:2};
+const DIRS=[
+ {n:"媒体情绪量化因子（另类数据 alpha）",s:{fit:5,cost:4,speed:2,comp:3,risk:3,show:4},
+  d:"<b>依据：</b>传播学理论直接变数据产品（议程设置/SIR 扩散）。已落地：factor_5x5_test、IC 测试（本仓库 07）。<b>风险：</b>另类数据获取稳定性、程序化交易报备。"},
+ {n:"财报事实核验 RAG（FinVerify）",s:{fit:5,cost:3,speed:3,comp:3,risk:3,show:5},
+  d:"<b>依据：</b>传播学（新闻核查）×金融（财报）交叉点，完成论文+工作台+API（本仓库 11）。<b>风险：</b>幻觉评估的主观性，需评分者信度支撑。"},
+ {n:"多平台内容分发 Agent（OCEANPOST）",s:{fit:4,cost:5,speed:4,comp:2,risk:4,show:5},
+  d:"<b>依据：</b>自身刚需转化产品，已有 MVP 与平台政策调研（本仓库 01 独立仓库）。<b>风险：</b>平台 API 政策变动快，TikTok 需产品过审。"},
+ {n:"数字人内容产线（TikTok/YouTube）",s:{fit:3,cost:2,speed:3,comp:2,risk:4,show:4},
+  d:"<b>依据：</b>流水线+人工闸门模式已跑通（本仓库 05）。<b>风险：</b>平台对 AI 内容标记与 reused content 政策；竞争极烈。"},
+ {n:"危机预案沙盘（企业服务）",s:{fit:5,cost:3,speed:3,comp:4,risk:3,show:5},
+  d:"<b>依据：</b>「先卖服务再卖软件」路径清晰，可付费 DEMO 已验证（本仓库 13）。<b>风险：</b>客单价高但销售周期长；删帖类红线需绕开。"},
+ {n:"传播学垂直小模型（新闻写作微调）",s:{fit:4,cost:4,speed:2,comp:4,risk:4,show:3},
+  d:"<b>依据：</b>QLoRA + Colab 免费 T4 路线已验证（本仓库 10）。<b>风险：</b>模型能力被通用大模型挤压，需绑定独家数据集。"},
+ {n:"减压疗愈产品（The 90-Second Kit）",s:{fit:3,cost:3,speed:3,comp:4,risk:2,show:4},
+  d:"<b>依据：</b>差异化定位「不做第二个 Calm」（本仓库 16）。<b>风险：</b>健康类合规红线最重，需非医疗声明与因果模型证据。"},
+ {n:"开发者工具（Apify 爬虫审计 Actor）",s:{fit:2,cost:5,speed:4,comp:3,risk:5,show:3},
+  d:"<b>依据：</b>按运行收费、零审核成本上架（本仓库 04）。<b>风险：</b>单点收入天花板低，适合作为现金流补充而非主方向。"}
+];
+const wrow=document.getElementById("weights"),rank=document.getElementById("rank");
+const W={...W_DEF};
+const WNAMES=[["fit","背景契合（传播学×金融）"],["cost","启动成本低"],["speed","变现速度快"],["comp","竞争烈度低"],["risk","合规风险低"],["show","可展示性/作品集价值"]];
+WNAMES.forEach(([k,n])=>{
+  const r=document.createElement("div");r.className="wrow";
+  r.innerHTML=`<label>${n}</label><input type="range" min="0" max="5" step="1" value="${W[k]}"><span class="wv">${W[k]}</span>`;
+  const inp=r.querySelector("input"),wv=r.querySelector(".wv");
+  inp.oninput=()=>{W[k]=+inp.value;wv.textContent=inp.value;render();};
+  wrow.appendChild(r);
+});
+function score(d){let s=0,w=0;for(const[k,_]of WNAMES){s+=d.s[k]*W[k];w+=5*W[k];}return w? s/w*100 :0;}
+let openIdx=-1;
+function render(){
+  const arr=DIRS.map((d,i)=>({d,i,sc:score(d)})).sort((a,b)=>b.sc-a.sc);
+  rank.innerHTML="";
+  arr.forEach((o,pos)=>{
+    const el=document.createElement("div");
+    el.className="rrow"+(pos===0?" top":"")+(openIdx===o.i?" open":"");
+    el.innerHTML=`<span class="no">${String(pos+1).padStart(2,"0")}</span><span class="nm">${o.d.n}</span>
+      <span class="bar"><i style="width:${o.sc}%"></i></span><span class="sc">${o.sc.toFixed(1)}</span>
+      <div class="detail${openIdx===o.i?" on":""}">${o.d.d}</div>`;
+    el.onclick=e=>{
+      if(e.target.closest(".detail"))return;
+      openIdx=openIdx===o.i?-1:o.i;render();
+    };
+    rank.appendChild(el);
+  });
+}
+render();
+</script>
+</body>
+</html>

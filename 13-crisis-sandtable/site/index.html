@@ -1,0 +1,2005 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>危机预案沙盘 · Crisis Sandtable v1</title>
+<style>
+/* ============ tokens ============ */
+:root{
+  --paper:#F2EDE3; --paper2:#E9E2D3; --paper3:#DFD6C3;
+  --ink:#14161A; --ink2:#3C414A; --ink3:#7A8089;
+  --line:#CEC4B0; --line2:#BEB29A;
+  --verm:#B23A2E; --verm2:#8E2B22; --moss:#3F5B4A; --navy:#22303F; --amber:#9A6A18;
+  --serif:"Songti SC","SimSun","Noto Serif SC","Source Han Serif SC",Georgia,"Times New Roman",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Roboto Mono",monospace;
+  --shadow:0 1px 0 rgba(255,255,255,.6) inset, 0 2px 14px rgba(40,30,15,.07);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper); color:var(--ink); font-family:var(--sans);
+  font-size:15px; line-height:1.65; -webkit-font-smoothing:antialiased;
+  font-feature-settings:"tnum";
+}
+::selection{background:rgba(178,58,46,.18)}
+a{color:inherit}
+button{font-family:inherit}
+h1,h2,h3,h4{margin:0;font-weight:600}
+/* ============ shell ============ */
+.app{display:grid;grid-template-columns:246px minmax(0,1fr);min-height:100vh}
+.rail{
+  position:sticky;top:0;height:100vh;display:flex;flex-direction:column;
+  border-right:1px solid var(--line);padding:22px 18px 16px;
+  background:
+    repeating-linear-gradient(180deg,transparent 0 27px,rgba(20,22,26,.05) 27px 28px),
+    linear-gradient(180deg,var(--paper2),var(--paper));
+}
+.brand{padding-bottom:18px;border-bottom:1px solid var(--line2)}
+.brand-mark{font-family:var(--serif);font-size:27px;font-weight:700;letter-spacing:.16em;line-height:1.1}
+.brand-mark span{color:var(--verm)}
+.brand-sub{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--ink3);margin-top:6px;text-transform:uppercase}
+.nav{margin-top:20px;display:flex;flex-direction:column;gap:2px}
+.nav button{
+  display:flex;align-items:baseline;gap:10px;width:100%;text-align:left;background:none;border:0;
+  padding:9px 8px;cursor:pointer;color:var(--ink2);font-size:13.5px;border-radius:2px;
+  position:relative;transition:background .15s,color .15s;
+}
+.nav button i{font-family:var(--mono);font-style:normal;font-size:10.5px;color:var(--ink3);letter-spacing:.05em}
+.nav button:hover{background:rgba(20,22,26,.045)}
+.nav button.on{color:var(--ink);font-weight:600;background:rgba(178,58,46,.07)}
+.nav button.on::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:2px;background:var(--verm)}
+.nav button.locked{opacity:.42;cursor:not-allowed}
+.nav button.locked:hover{background:none}
+.rail-status{
+  margin-top:auto;border-top:1px solid var(--line2);padding-top:14px;
+  font-family:var(--mono);font-size:10.5px;line-height:1.9;color:var(--ink2);letter-spacing:.02em;
+}
+.rail-status b{color:var(--ink);font-weight:600}
+.rail-status .tag{display:inline-block;padding:0 5px;border:1px solid var(--line2);margin-right:4px}
+.rail-foot{margin-top:12px;font-size:10.5px;color:var(--ink3);line-height:1.7;letter-spacing:.02em}
+/* ============ main ============ */
+.main{padding:0 0 90px;min-width:0}
+.casebar{
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:11px 40px;border-bottom:1px solid var(--line);
+  background:rgba(233,226,211,.55);backdrop-filter:blur(4px);
+  font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--ink2);
+  position:sticky;top:0;z-index:20;
+}
+.casebar .id{color:var(--ink);font-weight:600}
+.casebar .dot{width:3px;height:3px;background:var(--line2);border-radius:50%}
+.casebar .grow{flex:1}
+.casebar .st{border:1px solid var(--verm);color:var(--verm);padding:1px 8px;letter-spacing:.14em}
+.wrap{padding:0 40px;max-width:1180px}
+section[data-sec]{padding-top:38px;animation:rise .45s ease both}
+section[data-sec][hidden]{display:none}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* ============ type ============ */
+.eyebrow{
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.26em;text-transform:uppercase;
+  color:var(--verm);margin-bottom:10px;
+}
+.eyebrow .n{color:var(--ink3);margin-right:10px}
+h2.h{font-family:var(--serif);font-size:clamp(26px,3vw,36px);letter-spacing:.02em;line-height:1.25}
+h2.h + .lede{margin-top:12px}
+.lede{font-size:14.5px;color:var(--ink2);max-width:64ch;line-height:1.8}
+.rule{height:1px;background:var(--line);margin:22px 0}
+/* ============ intake form ============ */
+.intake{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:36px;align-items:start;margin-top:26px}
+.fieldset{margin-bottom:30px}
+.fs-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.fs-head .k{font-family:var(--serif);font-size:15px;font-weight:700;letter-spacing:.14em}
+.fs-head .k b{color:var(--verm)}
+.fs-head .ln{flex:1;height:1px;background:var(--line2)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px 20px}
+.f{display:flex;flex-direction:column;gap:5px;min-width:0}
+.f.full{grid-column:1/-1}
+.f > label{font-size:11.5px;letter-spacing:.06em;color:var(--ink2);display:flex;gap:7px;align-items:baseline}
+.f > label em{font-family:var(--mono);font-style:normal;font-size:9.5px;color:var(--ink3);letter-spacing:.1em}
+.f > label u{text-decoration:none;color:var(--verm);font-size:9px}
+.f input[type=text],.f textarea,.f select{
+  width:100%;background:rgba(255,255,255,.45);border:0;border-bottom:1px solid var(--line2);
+  padding:8px 9px;font-family:var(--sans);font-size:14px;color:var(--ink);
+  border-radius:2px 2px 0 0;transition:border-color .15s,background .15s;appearance:none;
+}
+.f select{
+  background-image:linear-gradient(45deg,transparent 50%,var(--ink3) 50%),linear-gradient(135deg,var(--ink3) 50%,transparent 50%);
+  background-position:calc(100% - 14px) 15px,calc(100% - 9px) 15px;background-size:5px 5px,5px 5px;background-repeat:no-repeat;
+  padding-right:28px;
+}
+.f textarea{resize:vertical;min-height:72px;line-height:1.6}
+.f input:focus,.f textarea:focus,.f select:focus{outline:none;border-color:var(--verm);background:rgba(255,255,255,.75)}
+.f .hint{font-size:11px;color:var(--ink3);line-height:1.5}
+.checks{display:flex;flex-wrap:wrap;gap:6px}
+.checks label{
+  display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink2);
+  border:1px solid var(--line2);padding:5px 10px;border-radius:999px;cursor:pointer;background:rgba(255,255,255,.35);
+  transition:all .15s;
+}
+.checks input{display:none}
+.checks label:has(input:checked){border-color:var(--ink);background:var(--ink);color:var(--paper)}
+/* side panel */
+.aside-card{border:1px solid var(--line2);background:rgba(255,255,255,.4);padding:16px;box-shadow:var(--shadow);border-radius:2px}
+.aside-card h4{font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;color:var(--ink3);font-weight:600;margin-bottom:12px}
+.preset{
+  display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px dotted var(--line2);
+  padding:9px 0;cursor:pointer;font-size:13px;color:var(--ink2);line-height:1.45;
+}
+.preset:last-child{border-bottom:0}
+.preset:hover{color:var(--verm)}
+.preset b{display:block;color:var(--ink);font-weight:600;font-size:13px;margin-bottom:2px}
+.preset:hover b{color:var(--verm)}
+.aside-note{margin-top:16px;font-size:11.5px;color:var(--ink3);line-height:1.75}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  background:var(--ink);color:var(--paper);border:1px solid var(--ink);
+  padding:13px 26px;font-size:13.5px;letter-spacing:.12em;cursor:pointer;border-radius:2px;
+  transition:transform .12s,background .15s;
+}
+.btn:hover{background:var(--verm);border-color:var(--verm)}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line2)}
+.btn.ghost:hover{background:rgba(20,22,26,.05);color:var(--ink);border-color:var(--ink)}
+.btn.sm{padding:8px 15px;font-size:12px;letter-spacing:.06em}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-run{width:100%;padding:16px;font-size:14px;letter-spacing:.2em}
+.run-note{font-size:11.5px;color:var(--ink3);margin-top:10px;line-height:1.7}
+/* ============ stamps ============ */
+.stamp{
+  display:inline-flex;flex-direction:column;align-items:center;justify-content:center;
+  font-family:var(--serif);border:2px solid currentColor;padding:6px 12px 5px;
+  letter-spacing:.12em;transform:rotate(-2.4deg);line-height:1.15;font-weight:700;
+  opacity:.92;border-radius:2px;
+}
+.stamp .s1{font-size:15px}
+.stamp .s2{font-family:var(--mono);font-size:8px;letter-spacing:.2em;margin-top:2px;font-weight:400}
+.stamp.v{color:var(--verm)}
+.stamp.m{color:var(--moss)}
+.stamp.n{color:var(--navy)}
+.stamp.a{color:var(--amber)}
+/* ============ diagnosis ============ */
+.diag-top{display:grid;grid-template-columns:1.25fr .75fr;gap:26px;margin-top:26px;align-items:stretch}
+.meter-card{border:1px solid var(--line2);background:rgba(255,255,255,.42);padding:20px 22px;border-radius:2px;box-shadow:var(--shadow)}
+.meter-label{font-family:var(--mono);font-size:10px;letter-spacing:.22em;color:var(--ink3);margin-bottom:8px}
+.meter-val{font-family:var(--serif);font-size:52px;line-height:1;letter-spacing:-.01em}
+.meter-val small{font-size:16px;color:var(--ink3);margin-left:6px;letter-spacing:0}
+.meter-bar{display:flex;gap:3px;margin-top:16px}
+.meter-bar i{flex:1;height:7px;background:var(--paper3)}
+.meter-bar i.on{background:var(--verm)}
+.meter-bar i.on.n{background:var(--moss)}
+.meter-cap{font-size:12px;color:var(--ink2);margin-top:10px;line-height:1.6}
+.stance{border:1px solid var(--line2);background:var(--navy);color:var(--paper);padding:20px 22px;border-radius:2px;display:flex;flex-direction:column;justify-content:space-between}
+.stance .lbl{font-family:var(--mono);font-size:10px;letter-spacing:.22em;opacity:.6}
+.stance .big{font-family:var(--serif);font-size:30px;letter-spacing:.06em;margin:6px 0 4px}
+.stance .sub{font-size:12px;opacity:.75;line-height:1.65}
+.stance .ban{margin-top:14px;padding-top:12px;border-top:1px solid rgba(242,237,227,.22);font-size:11.5px;opacity:.8}
+.qa{margin-top:26px;border-top:1px solid var(--line2);padding-top:22px}
+.qa h3{font-family:var(--serif);font-size:18px;letter-spacing:.08em;margin-bottom:14px}
+.qa-list{display:grid;gap:10px}
+.qa-item{display:grid;grid-template-columns:26px 1fr;gap:12px;border-left:2px solid var(--verm);padding:6px 0 6px 14px;background:linear-gradient(90deg,rgba(178,58,46,.05),transparent)}
+.qa-item .q{font-size:15px;font-weight:600;letter-spacing:.01em}
+.qa-item .a{font-size:13px;color:var(--ink2);line-height:1.7}
+.sh-map{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px;margin-top:14px}
+.sh{border:1px solid var(--line);background:rgba(255,255,255,.4);padding:13px 14px;border-radius:2px;position:relative}
+.sh .hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px}
+.sh .nm{font-size:13.5px;font-weight:600}
+.sh .w{font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:var(--ink3)}
+.sh .want{font-size:12.5px;color:var(--ink2);line-height:1.65}
+.sh .pv{position:absolute;top:0;left:0;height:2px;background:var(--verm)}
+/* ============ sandtable ============ */
+.scen{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:24px}
+.sc{border:1px solid var(--line2);background:rgba(255,255,255,.4);padding:16px 18px;border-radius:2px}
+.sc .nm{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--ink3)}
+.sc .lv{font-family:var(--serif);font-size:31px;line-height:1.1;margin:5px 0 2px}
+.sc .lv small{font-size:12px;color:var(--ink3)}
+.sc .meta{font-size:11.5px;color:var(--ink2);border-top:1px dotted var(--line2);margin-top:10px;padding-top:9px;line-height:1.8}
+.sc .meta b{font-weight:600;color:var(--ink)}
+.sc.opt{border-top:3px solid var(--moss)}
+.sc.base{border-top:3px solid var(--amber)}
+.sc.pess{border-top:3px solid var(--verm)}
+.chart-box{margin-top:22px;border:1px solid var(--line2);background:rgba(255,255,255,.35);padding:8px 8px 2px;border-radius:2px}
+.chart-legend{display:flex;gap:18px;padding:6px 12px 10px;font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--ink3)}
+.chart-legend span{display:inline-flex;align-items:center;gap:6px}
+.chart-legend i{width:14px;height:2px;display:inline-block}
+.tl{margin-top:26px}
+.tl-row{display:grid;grid-template-columns:112px 1fr;gap:0;border-top:1px solid var(--line)}
+.tl-row .when{padding:16px 14px 16px 0;font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--ink2);border-right:1px solid var(--line);line-height:1.6}
+.tl-row .when b{display:block;font-family:var(--serif);font-size:17px;color:var(--ink);letter-spacing:.02em;margin-bottom:3px}
+.tl-row .body{padding:14px 0 18px 20px}
+.tl-row .ask{font-size:11.5px;color:var(--verm);letter-spacing:.04em;margin-bottom:9px}
+.tl-row ul{margin:0;padding-left:0;list-style:none;display:grid;gap:6px}
+.tl-row li{font-size:13px;color:var(--ink2);padding-left:16px;position:relative;line-height:1.65}
+.tl-row li::before{content:"—";position:absolute;left:0;color:var(--line2)}
+.tl-row li b{color:var(--ink);font-weight:600}
+.trig{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:14px}
+.trig div{border:1px solid rgba(178,58,46,.28);background:rgba(178,58,46,.055);padding:11px 13px;font-size:12.5px;line-height:1.6;color:var(--ink2);border-radius:2px}
+.trig div b{display:block;color:var(--verm);font-size:11px;letter-spacing:.1em;margin-bottom:3px;font-family:var(--mono)}
+/* ============ statement ============ */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--line2);margin-top:22px}
+.tab{
+  background:none;border:0;border-bottom:2px solid transparent;padding:11px 18px;cursor:pointer;
+  font-size:13px;color:var(--ink3);letter-spacing:.04em;transition:all .15s;white-space:nowrap;
+}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--ink);border-bottom-color:var(--verm);font-weight:600}
+.tab .mark{font-family:var(--mono);font-size:9px;letter-spacing:.12em;margin-left:6px;color:var(--verm)}
+.tab .mark.alt{color:var(--ink3)}
+.st-grid{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:28px;margin-top:20px;align-items:start}
+.doc{
+  border:1px solid var(--line2);background:#FBF8F1;box-shadow:var(--shadow);
+  padding:34px 38px;position:relative;border-radius:1px;
+}
+.doc::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(120% 90% at 50% -10%,rgba(255,255,255,.8),transparent 60%)}
+.doc-meta{display:flex;gap:16px;flex-wrap:wrap;font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--ink3);border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:18px}
+.doc-body{font-family:var(--serif);font-size:16.5px;line-height:2;color:#1A1C20;outline:none;white-space:pre-wrap;min-height:240px}
+.doc-body:focus{outline:2px dashed rgba(178,58,46,.3);outline-offset:8px}
+.doc-body::selection{background:rgba(178,58,46,.2)}
+.ph{color:var(--verm);background:rgba(178,58,46,.07);padding:0 2px;border-bottom:1px dotted var(--verm)}
+.sig{margin-top:22px;padding-top:14px;border-top:1px solid var(--line);font-family:var(--serif);font-size:14px;color:var(--ink2);white-space:pre-wrap}
+.doc-tools{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.plist{font-size:12px;color:var(--ink3);line-height:1.7}
+.plist b{color:var(--verm)}
+.scor{position:sticky;top:56px}
+.scor .num{font-family:var(--serif);font-size:46px;line-height:1}
+.scor .bars{display:grid;gap:9px;margin-top:16px}
+.bar-row{display:grid;grid-template-columns:76px 1fr 26px;gap:8px;align-items:center;font-size:11.5px;color:var(--ink2)}
+.bar-track{height:5px;background:var(--paper3);position:relative}
+.bar-fill{position:absolute;inset:0 auto 0 0;background:var(--ink);transition:width .35s ease}
+.bar-fill.low{background:var(--verm)}
+.bar-num{font-family:var(--mono);font-size:11px;text-align:right;color:var(--ink2)}
+.risks{display:grid;gap:7px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.risk{display:grid;grid-template-columns:16px 1fr;gap:9px;align-items:start;font-size:12px;line-height:1.5;color:var(--ink2)}
+.risk .lamp{width:9px;height:9px;border-radius:50%;margin-top:5px;background:var(--paper3);border:1px solid var(--line2)}
+.risk.on .lamp{background:var(--verm);border-color:var(--verm2);box-shadow:0 0 0 3px rgba(178,58,46,.13)}
+.risk b{display:block;color:var(--ink);font-size:12px}
+.risk .ev{font-size:10.5px;color:var(--ink3);line-height:1.45;margin-top:1px}
+.capwarn{margin-top:12px;font-size:11.5px;color:var(--verm2);border:1px solid rgba(178,58,46,.35);background:rgba(178,58,46,.06);padding:8px 10px;line-height:1.55}
+/* ============ redteam ============ */
+.rt-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}
+.rt{border:1px solid var(--line2);background:rgba(255,255,255,.4);border-radius:2px;overflow:hidden}
+.rt .hd{padding:12px 16px;background:var(--ink);color:var(--paper);display:flex;justify-content:space-between;align-items:center}
+.rt .hd .nm{font-size:13px;letter-spacing:.08em}
+.rt .hd .ps{font-family:var(--mono);font-size:9px;letter-spacing:.14em;opacity:.6}
+.rt ol{margin:0;padding:14px 16px 16px 34px;display:grid;gap:9px}
+.rt li{font-size:12.5px;line-height:1.65;color:var(--ink2)}
+.rt li b{color:var(--ink)}
+/* ============ archive ============ */
+.arch{display:grid;gap:10px;margin-top:20px}
+.arch-row{display:grid;grid-template-columns:26px 1fr 92px 78px 70px;gap:14px;align-items:center;border:1px solid var(--line);background:rgba(255,255,255,.38);padding:12px 15px;border-radius:2px;font-size:13px}
+.arch-row .ix{font-family:var(--mono);font-size:10px;color:var(--ink3)}
+.arch-row .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arch-row .nm small{display:block;font-weight:400;color:var(--ink3);font-size:11px;margin-top:2px;font-family:var(--mono);letter-spacing:.04em}
+.arch-row .sc{font-family:var(--serif);font-size:20px;text-align:right}
+.arch-row .sc small{font-size:10px;color:var(--ink3);font-family:var(--sans)}
+.arch-empty{border:1px dashed var(--line2);padding:34px;text-align:center;color:var(--ink3);font-size:13px;line-height:1.8}
+.linkbtn{background:none;border:0;padding:0;cursor:pointer;color:var(--verm);font-size:12px;text-decoration:underline;text-underline-offset:3px}
+.linkbtn:hover{color:var(--verm2)}
+/* ============ agent overlay ============ */
+.agent-layer{position:fixed;inset:0;z-index:100;background:#101319;color:#D8DEE6;display:flex;align-items:center;justify-content:center}
+.agent-layer[hidden]{display:none}
+.agent{width:min(720px,90vw);font-family:var(--mono);font-size:12.5px;line-height:1.9}
+.agent .hd{display:flex;justify-content:space-between;letter-spacing:.2em;font-size:10px;color:#6C7686;border-bottom:1px solid #2A3140;padding-bottom:12px;margin-bottom:20px}
+.agent .hd b{color:#D8DEE6;font-weight:500}
+.log{min-height:280px;display:flex;flex-direction:column;gap:1px}
+.log .ln{display:grid;grid-template-columns:74px 1fr;gap:14px;opacity:0;animation:logIn .3s ease forwards}
+@keyframes logIn{to{opacity:1}}
+.log .ts{color:#4E5766}
+.log .tx{color:#AEB7C4}
+.log .tx em{font-style:normal;color:#E5E9EF}
+.log .done{color:#7FB08C}
+.agent .prog{height:2px;background:#242B38;margin-top:24px;overflow:hidden}
+.agent .prog i{display:block;height:100%;background:var(--verm);width:0;transition:width .35s ease}
+.agent .ft{margin-top:14px;font-size:10px;letter-spacing:.14em;color:#5A6472;display:flex;justify-content:space-between}
+
+/* ============ score chip ============ */
+.arch-row .scre{font-family:var(--serif);font-size:21px;text-align:right;line-height:1}
+.arch-row .scre small{font-size:10px;color:var(--ink3);font-family:var(--sans);margin-left:2px}
+/* ============ responsive ============ */
+@media (max-width:1040px){
+  .app{grid-template-columns:1fr}
+  .rail{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line2);padding:14px 18px}
+  .brand{padding-bottom:10px;display:flex;align-items:baseline;gap:14px;border-bottom:0}
+  .brand-mark{font-size:20px}
+  .brand-sub{margin:0}
+  .nav{flex-direction:row;flex-wrap:wrap;gap:4px;margin-top:8px}
+  .nav button{width:auto;padding:6px 9px;font-size:12.5px}
+  .nav button.on::before{display:none}
+  .rail-status{margin-top:10px;border-top:0;padding-top:0;display:flex;gap:14px;flex-wrap:wrap}
+  .rail-foot{display:none}
+  .wrap,.casebar{padding-left:18px;padding-right:18px}
+  .intake,.diag-top,.st-grid{grid-template-columns:1fr;gap:20px}
+  .scen,.rt-grid{grid-template-columns:1fr}
+  .scor{position:static}
+  .grid2{grid-template-columns:1fr}
+  .doc{padding:22px 20px}
+  #scoreOverview > div[style*="repeat(4"]{grid-template-columns:1fr 1fr!important}
+  .tl-row{grid-template-columns:84px 1fr}
+  .arch-row{grid-template-columns:22px 1fr 60px 52px!important;gap:8px}
+  .arch-row .sc,.arch-row .scre{font-size:17px}
+}
+@media print{
+  html,body{background:#fff}
+  .rail,.casebar,.doc-tools,.tabs,.agent-layer,.aside,.trig,.chart-legend{display:none!important}
+  .app{display:block}
+  .wrap{max-width:none;padding:0 10mm}
+  .doc{box-shadow:none;border:0;padding:0;background:#fff}
+  section[data-sec]{padding-top:0;animation:none}
+  .st-grid{grid-template-columns:1fr}
+  h2.h{font-size:22pt}
+  .qa{break-inside:avoid}
+  .tl-row{break-inside:avoid}
+}
+/* ===== v2: modal / pricing / drill ===== */
+.mask{position:fixed;inset:0;z-index:120;background:rgba(16,19,25,.55);backdrop-filter:blur(3px);display:flex;align-items:flex-start;justify-content:center;padding:6vh 18px;overflow:auto}
+.mask[hidden]{display:none}
+.sheet{width:min(620px,100%);background:#FBF8F1;border:1px solid var(--line2);box-shadow:0 24px 70px rgba(20,22,26,.3);border-radius:2px}
+.sheet-hd{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;border-bottom:1px solid var(--line)}
+.sheet-hd h3{font-family:var(--serif);font-size:19px;letter-spacing:.06em}
+.sheet-bd{padding:20px 22px 24px}
+.sheet-x{background:none;border:1px solid var(--line2);width:28px;height:28px;cursor:pointer;color:var(--ink2);font-size:15px;line-height:1;border-radius:2px}
+.sheet-x:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.seg{display:flex;border:1px solid var(--line2);border-radius:2px;overflow:hidden;margin-bottom:16px}
+.seg button{flex:1;background:none;border:0;border-right:1px solid var(--line2);padding:9px 6px;font-size:12.5px;cursor:pointer;color:var(--ink2)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--ink);color:var(--paper)}
+.fld{display:flex;flex-direction:column;gap:5px;margin-bottom:13px}
+.fld label{font-size:11.5px;color:var(--ink2);letter-spacing:.05em}
+.fld input,.fld select{width:100%;background:#fff;border:1px solid var(--line2);padding:9px 10px;font-size:13.5px;font-family:var(--mono);border-radius:2px}
+.fld input:focus,.fld select:focus{outline:none;border-color:var(--verm)}
+.note{font-size:11.5px;color:var(--ink3);line-height:1.7}
+/* pricing */
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(196px,1fr));gap:12px;margin-top:24px}
+.plan{border:1px solid var(--line2);background:rgba(255,255,255,.45);padding:20px;border-radius:2px;display:flex;flex-direction:column;position:relative}
+.plan.hot{border-color:var(--ink);box-shadow:0 6px 26px rgba(20,22,26,.1)}
+.plan .pn{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--ink3)}
+.plan .pp{font-family:var(--serif);font-size:34px;line-height:1.1;margin:8px 0 2px}
+.plan .pp small{font-size:12px;color:var(--ink3);font-family:var(--sans);margin-left:4px}
+.plan ul{list-style:none;margin:14px 0 18px;padding:0;display:grid;gap:7px;flex:1}
+.plan li{font-size:12.5px;color:var(--ink2);padding-left:15px;position:relative;line-height:1.6}
+.plan li::before{content:"·";position:absolute;left:4px;color:var(--verm);font-weight:700}
+.plan .badge{position:absolute;top:-9px;right:14px;background:var(--verm);color:#fff;font-size:9.5px;letter-spacing:.14em;padding:2px 8px}
+.ordbox{border:1px solid var(--line2);background:rgba(20,22,26,.03);padding:16px;margin-top:16px;font-size:13px;line-height:1.9;border-radius:2px}
+.ordbox .k{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--ink3);display:block}
+.ordbox .v{font-family:var(--mono);font-size:13.5px;color:var(--ink)}
+.ordbox hr{border:0;border-top:1px dashed var(--line2);margin:10px 0}
+/* drill */
+.drill-hd{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center;margin-top:22px;border:1px solid var(--line2);background:rgba(20,22,26,.035);padding:20px 24px;border-radius:2px}
+.clock{font-family:var(--mono);font-size:44px;letter-spacing:.04em;line-height:1}
+.clock.warn{color:var(--verm)}
+.clock small{font-size:12px;letter-spacing:.2em;color:var(--ink3);display:block;margin-bottom:6px;font-family:var(--sans)}
+.cps{display:grid;gap:0;margin-top:22px;border-top:1px solid var(--line)}
+.cp{display:grid;grid-template-columns:96px 1fr 132px;gap:16px;border-bottom:1px solid var(--line);padding:14px 0;align-items:start}
+.cp.done{opacity:.45}
+.cp.now{background:linear-gradient(90deg,rgba(178,58,46,.07),transparent)}
+.cp .t{font-family:var(--mono);font-size:11.5px;color:var(--ink2);letter-spacing:.05em}
+.cp .t b{display:block;font-family:var(--serif);font-size:15px;color:var(--ink);letter-spacing:.02em;margin-bottom:3px}
+.cp .tk{font-size:13px;color:var(--ink2);line-height:1.7}
+.cp .tk b{color:var(--ink)}
+.cp .act{text-align:right}
+.inject{border:1px solid rgba(178,58,46,.45);background:rgba(178,58,46,.07);padding:14px 16px;margin-top:18px;border-radius:2px;animation:rise .4s ease}
+.inject .lb{font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;color:var(--verm);margin-bottom:5px}
+.inject .tx{font-size:14px;line-height:1.75;color:var(--ink)}
+.inject .q{font-size:12.5px;color:var(--ink2);margin-top:8px;padding-top:8px;border-top:1px dashed rgba(178,58,46,.3)}
+.drill-ft{display:flex;gap:10px;align-items:center;margin-top:20px;flex-wrap:wrap}
+.result{border:1px solid var(--line2);padding:20px;margin-top:20px;background:rgba(255,255,255,.45)}
+.result .big{font-family:var(--serif);font-size:38px;line-height:1}
+@media (max-width:1040px){.plans{grid-template-columns:1fr}.drill-hd{grid-template-columns:1fr}.cp{grid-template-columns:1fr;gap:6px}.cp .act{text-align:left}}
+@media print{.mask{display:none!important}}
+
+/* ===== v3 audience / trial ===== */
+.aud{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:20px 0 0;padding:12px 16px;border:1px solid var(--line2);background:rgba(255,255,255,.42);border-radius:2px}
+.aud-lb{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--ink3);white-space:nowrap}
+.aud-opts{display:flex;border:1px solid var(--line2);border-radius:2px;overflow:hidden}
+.aud-opts button{background:none;border:0;border-right:1px solid var(--line2);padding:6px 13px;font-size:12.5px;cursor:pointer;color:var(--ink2);white-space:nowrap}
+.aud-opts button:last-child{border-right:0}
+.aud-opts button.on{background:var(--ink);color:var(--paper)}
+.aud-note{font-size:11.5px;color:var(--ink3);flex:1;min-width:190px;line-height:1.5}
+.trialbar{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--moss);border:1px solid rgba(63,91,74,.4);background:rgba(63,91,74,.07);padding:3px 9px;border-radius:2px}
+.trialbar.hot{color:var(--verm);border-color:rgba(178,58,46,.45);background:rgba(178,58,46,.07)}
+.plan .pp .was{font-size:12px;color:var(--ink3);text-decoration:line-through;font-family:var(--sans);margin-left:6px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <div class="brand">
+      <div class="brand-mark">危机<span>沙盘</span></div>
+      <div class="brand-sub">Crisis Sandtable · v1.0</div>
+    </div>
+    <nav class="nav" id="nav">
+      <button data-go="intake" class="on"><i>01</i>接警 · 事件录入</button>
+      <button data-go="diagnosis" class="locked"><i>02</i>诊断 · 情境判定</button>
+      <button data-go="sandtable" class="locked"><i>03</i>沙盘 · 72 小时推演</button>
+      <button data-go="statement" class="locked"><i>04</i>话术 · 三套预案</button>
+      <button data-go="redteam" class="locked"><i>05</i>红队 · 敌意压测</button>
+      <button data-go="score" class="locked"><i>06</i>评分 · 风险红灯</button>
+      <button data-go="archive"><i>07</i>归档 · 案例库</button>
+    </nav>
+    <div class="rail-status" id="railStatus">
+      <div><span class="tag">状态</span><b>未立案</b></div>
+      <div><span class="tag">归因</span>—</div>
+      <div><span class="tag">姿态</span>—</div>
+      <div><span class="tag">峰值</span>—</div>
+    </div>
+    <div class="rail-foot">沙盘只决定「说什么」。<br>不删帖、不控评、不做法律判断。</div>
+  </aside>
+
+  <main class="main">
+    <div class="casebar">
+      <span class="id" id="caseId">CS-—————</span>
+      <span class="dot"></span>
+      <span id="caseName">未命名事件</span>
+      <span class="grow"></span>
+      <span id="clock">2026-11-21</span>
+      <span class="dot"></span>
+      <span class="st" id="caseState">待录入</span>
+    </div>
+
+    <!-- 01 intake -->
+    <section data-sec="intake" class="wrap">
+      <div class="eyebrow"><span class="n">01 / INTAKE</span>接警单</div>
+      <h2 class="h">先把它写成一张单子，再谈怎么办。</h2>
+      <p class="lede">危机的第一小时，最大的风险不是舆情，是信息不全就定性。以下 12 组字段决定了后面所有推演——<b>填错的代价，比填得慢大得多</b>。</p>
+      <div class="aud">
+        <span class="aud-lb">WHO · 为谁做预案</span>
+        <div class="aud-opts" id="audOpts">
+          <button data-a="creator">自媒体 / 个人 IP</button>
+          <button data-a="sme" class="on">小微企业主</button>
+          <button data-a="enterprise">品牌 / 大企业</button>
+        </div>
+        <span class="aud-note" id="audNote">切换后，预制场景与话术语气会一起改。同一套引擎，三种说法。</span>
+      </div>
+      <div class="intake">
+        <form id="intakeForm" class="form"></form>
+        <div class="aside">
+          <div class="aside-card">
+            <h4>QUICK LOAD · 预制场景</h4>
+            <div id="presetBox"></div>
+          </div>
+        </div>
+      </div>
+      <div class="rule"></div>
+      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+        <button class="btn btn-run" id="runBtn" style="max-width:320px;flex:1">启 动 推 演 →</button>
+        <span class="run-note" style="margin:0">约 4 秒，8 个环节全部在本地浏览器完成，不上传任何数据。</span>
+      </div>
+    </section>
+
+    <!-- 02 diagnosis -->
+    <section data-sec="diagnosis" class="wrap" hidden>
+      <div class="eyebrow"><span class="n">02 / DIAGNOSIS</span>情境判定</div>
+      <h2 class="h">定性先于文案。</h2>
+      <p class="lede">回应策略不是从模板里挑一份好看的，而是<b>先判断责任归因的强度，再匹配姿态</b>。定性错了，话术越漂亮死得越快。</p>
+      <div class="diag-top">
+        <div class="meter-card">
+          <div class="meter-label">ATTRIBUTION · 责任归因档位</div>
+          <div class="meter-val" id="attrVal">—<small>/ 高</small></div>
+          <div class="meter-bar" id="attrBar"></div>
+          <div class="meter-cap" id="attrCap"></div>
+        </div>
+        <div class="stance">
+          <div>
+            <div class="lbl">RECOMMENDED STANCE</div>
+            <div class="big" id="stanceName">—</div>
+            <div class="sub" id="stanceSub"></div>
+          </div>
+          <div class="ban" id="stanceBan"></div>
+        </div>
+      </div>
+      <div class="qa">
+        <h3>先回答三个问题</h3>
+        <div class="qa-list" id="qaList"></div>
+      </div>
+      <div class="qa">
+        <h3>利益相关方地图</h3>
+        <p class="lede" style="font-size:13px;margin-bottom:4px">排序按「此刻发声权重」。每张卡片只写一句话：<b>他现在最想听到什么</b>。</p>
+        <div class="sh-map" id="shMap"></div>
+      </div>
+    </section>
+
+    <!-- 03 sandtable -->
+    <section data-sec="sandtable" class="wrap" hidden>
+      <div class="eyebrow"><span class="n">03 / SANDTABLE</span>72 小时推演</div>
+      <h2 class="h">不预测未来，先让你不意外。</h2>
+      <p class="lede">传播不是一条平线。多数人只准备了「爆发」，然后在第 24 小时被「这是惯犯吗」打穿。下面三档情景，用来决定<b>人手和授权</b>，而不是用来赌结果。</p>
+      <div class="scen" id="scen"></div>
+      <div class="chart-box">
+        <div class="chart-legend">
+          <span><i style="background:#3F5B4A"></i>乐观</span>
+          <span><i style="background:#9A6A18"></i>基准</span>
+          <span><i style="background:#B23A2E"></i>悲观</span>
+          <span style="margin-left:auto">纵轴：议题热度 · 横轴：小时</span>
+        </div>
+        <div id="chart"></div>
+      </div>
+      <div class="tl" id="timeline"></div>
+      <div class="qa">
+        <h3>二次引爆点</h3>
+        <p class="lede" style="font-size:13px">真正的第二轮从来不是新事件，是被翻出来的旧材料。</p>
+        <div class="trig" id="triggers"></div>
+      </div>
+      <div class="qa">
+        <h3>平台迁移路径</h3>
+        <p class="lede" style="font-size:13px;margin-bottom:12px" id="migText"></p>
+      </div>
+    </section>
+
+    <!-- 04 statement -->
+    <section data-sec="statement" class="wrap" hidden>
+      <div class="eyebrow"><span class="n">04 / STATEMENT</span>话术工坊</div>
+      <h2 class="h">三套话术，三种世界观的备案。</h2>
+      <p class="lede">危机中最常见的失败不是话说得不好，是<b>定性定错了</b>——而定性在最初两小时往往信息不全。所以一次给三套，是让你有退路，不是让你挑顺眼的。<b style="color:var(--verm)">正文可直接编辑，右侧评分实时重算。</b></p>
+      <div class="tabs" id="tabs"></div>
+      <div class="st-grid">
+        <div>
+          <div class="doc">
+            <div class="doc-meta" id="docMeta"></div>
+            <div class="doc-body" id="docBody" contenteditable="true" spellcheck="false"></div>
+            <div class="sig" id="docSig"></div>
+          </div>
+          <div class="doc-tools">
+            <button class="btn sm ghost" id="copyBtn">复制全文</button>
+            <button class="btn sm ghost" id="resetBtn">恢复模板</button>
+            <button class="btn sm ghost" id="phBtn">标出待替换处</button>
+            <span class="plist" id="phCount" style="align-self:center"></span>
+          </div>
+          <div class="qa" style="margin-top:26px">
+            <h3>变体：同一事实，三种听众</h3>
+            <div id="variants" style="display:grid;gap:10px"></div>
+          </div>
+          <div class="qa">
+            <h3>绝对不要写</h3>
+            <div id="donts" style="display:grid;gap:7px"></div>
+          </div>
+        </div>
+        <div class="scor" id="scorePanel"></div>
+      </div>
+    </section>
+
+    <!-- 05 redteam -->
+    <section data-sec="redteam" class="wrap" hidden>
+      <div class="eyebrow"><span class="n">05 / RED TEAM</span>敌意压测</div>
+      <h2 class="h">把稿子交给最想你死的人读一遍。</h2>
+      <p class="lede">三个视角各读一次：受害者看见的是不是推责，律师看见的是不是自认，竞品看见的是哪一句可以截图。<b>过不了这一关的稿子，不要发。</b></p>
+      <div class="rt-grid" id="redteam"></div>
+      <div class="qa">
+        <h3>本案例专属追问</h3>
+        <p class="lede" style="font-size:13px">根据你填的字段生成的、记者最可能问出口的问题。没有答案的，现在就补。</p>
+        <div class="qa-list" id="rtExtra"></div>
+      </div>
+    </section>
+
+    <!-- 06 score -->
+    <section data-sec="score" class="wrap" hidden>
+      <div class="eyebrow"><span class="n">06 / SCORING</span>评分与风险</div>
+      <h2 class="h">把「感觉说得好不好」变成可争论的数字。</h2>
+      <p class="lede">两套分独立计算，不互相抵消：<b>回应质量分</b>衡量读者读完的感受，<b>风险红灯</b>衡量法务和二次传播的后果。一个 90 分的稿子可以有四个红灯。</p>
+      <div id="scoreOverview" style="margin-top:24px"></div>
+      <div class="qa">
+        <h3>逐句诊断</h3>
+        <p class="lede" style="font-size:13px">按句切分，标出触发扣分与风险的具体位置。</p>
+        <div id="sentDiag" style="display:grid;gap:8px;margin-top:12px"></div>
+      </div>
+    </section>
+
+    <!-- 07 archive -->
+    <section data-sec="archive" class="wrap">
+      <div class="eyebrow"><span class="n">07 / ARCHIVE</span>案例库</div>
+      <h2 class="h">半年后别人抄不走的东西。</h2>
+      <p class="lede">不是数据量，是「<b>这个判断在什么条件下会错</b>」的经验。每次真实事件结束，强制填一张复盘表：预测 vs 实际、哪句话被截图、哪个动作真正起效。</p>
+      <div class="arch" id="archList"></div>
+    </section>
+
+<!-- 08 drill -->
+<section data-sec="drill" class="wrap" hidden>
+  <div class="eyebrow"><span class="n">08 / DRILL</span>桌面推演</div>
+  <h2 class="h">两小时，把预案打成肌肉记忆。</h2>
+  <p class="lede">承保一份预案，和能在凌晨两点执行它，是两件事。桌面推演按真实危机的时间节奏推进：<b>六个决策点、三次威胁注入</b>，每次注入都会推翻你刚才的决定。</p>
+  <div class="drill-hd">
+    <div>
+      <div class="clock" id="drillClock"><small id="drillPhase">未开始</small>02:00:00</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn sm" id="drillStart">开始推演</button>
+      <button class="btn sm ghost" id="drillPause">暂停</button>
+      <button class="btn sm ghost" id="drillReset">重置</button>
+      <button class="btn sm ghost" id="drillSkip">跳过到下一节点</button>
+    </div>
+  </div>
+  <div class="cps" id="drillCps"></div>
+  <div id="drillInject"></div>
+  <div id="drillResult"></div>
+  <div class="drill-ft"><span class="note">推演计时与节点全部在本机运行。结束后生成一份「决策一致性」评分：你在每个节点的回答，是否与推荐姿态一致。</span></div>
+</section>
+
+<!-- 09 account -->
+<section data-sec="account" class="wrap" hidden>
+  <div class="eyebrow"><span class="n">09 / LICENCE</span>授权与付费</div>
+  <h2 class="h">先说清楚卖的是什么。</h2>
+  <p class="lede">新用户有 <b>14 天全功能试用</b>，不用绑卡。之后按需要买：<b>单次急救 ¥299</b>、<b>月付 ¥199</b>、<b>年付 ¥1,980</b>。授权在服务端核销，换设备也能用。</p>
+  <div class="plans" id="plans"></div>
+  <div id="orderArea" style="margin-top:26px"></div>
+  <div class="qa" style="margin-top:26px">
+    <h3>已有授权码？</h3>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:12px">
+      <div class="fld" style="min-width:280px;margin:0"><label>授权码</label><input id="actCode" placeholder="CST-XXXX-XXXX-XXXX" style="font-family:var(--mono)"></div>
+      <button class="btn sm" id="actBtn">激活</button>
+      <span id="actMsg" class="note"></span>
+    </div>
+    <div class="note" style="margin-top:14px" id="licState"></div>
+  </div>
+</section>
+
+<div class="mask" id="llmMask" hidden>
+  <div class="sheet">
+    <div class="sheet-hd"><h3>接入大模型</h3><button class="sheet-x" id="llmClose">×</button></div>
+    <div class="sheet-bd">
+      <div class="seg" id="llmMode">
+        <button data-m="template" class="on">内置模板引擎</button>
+        <button data-m="direct">自带 Key 直连</button>
+        <button data-m="proxy">平台代理</button>
+      </div>
+      <div id="llmDirect" hidden>
+        <div class="fld"><label>接口地址（OpenAI 兼容）</label><input id="llmBase" placeholder="https://api.deepseek.com/v1" value="https://api.deepseek.com/v1"></div>
+        <div class="fld"><label>API Key（仅存本机，不上传）</label><input id="llmKey" type="password" placeholder="sk-..."></div>
+        <div class="fld"><label>模型名</label><input id="llmModel" placeholder="deepseek-chat" value="deepseek-chat"></div>
+        <div class="note">浏览器直连需要该服务商允许跨域（CORS）。若报网络错误，改用「平台代理」，由服务端持有 Key。</div>
+      </div>
+      <div id="llmProxy" hidden>
+        <div class="note">平台代理把请求发到本站 Worker，Key 存在服务端环境变量 <code>LLM_API_KEY</code> 里，不出现在浏览器。需先完成付费授权，按次计数。<br><br>管理员用 <code>gsk hosted secret_put --name LLM_API_KEY</code> 配置后即可启用。</div>
+      </div>
+      <div id="llmTemplate" class="note">当前使用确定性规则 + 模板生成：不联网、结果可复现、每个扣分点可追溯到具体句子。适合给客户解释「凭什么给这个分」。</div>
+      <div style="display:flex;gap:10px;margin-top:18px;align-items:center">
+        <button class="btn sm" id="llmSave">保存设置</button>
+        <button class="btn sm ghost" id="llmTest">测试连接</button>
+        <span class="note" id="llmMsg"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="payMask" hidden>
+  <div class="sheet">
+    <div class="sheet-hd"><h3>订单与付款</h3><button class="sheet-x" id="payClose">×</button></div>
+    <div class="sheet-bd" id="payBody"></div>
+  </div>
+</div>
+
+  </main>
+</div>
+
+<div class="agent-layer" id="agentLayer" hidden>
+  <div class="agent">
+    <div class="hd"><span>CRISIS SANDTABLE · RUNNING</span><b id="agentCase">CS-—————</b></div>
+    <div class="log" id="agentLog"></div>
+    <div class="prog"><i id="agentProg"></i></div>
+    <div class="ft"><span id="agentStep">INIT</span><span>LOCAL ENGINE · NO DATA LEAVES BROWSER</span></div>
+  </div>
+</div>
+<script>
+/* =========================================================
+   危机预案沙盘 · 规则引擎
+   所有推演在本地完成，无网络请求，无数据上传。
+   ========================================================= */
+'use strict';
+const $ = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const S={ ev:{}, cf:null, tab:'A', draft:{}, dirty:{} };
+
+/* ---------- 字段定义：一张接警单 ---------- */
+const FIELDS=[
+ {g:'甲',name:'事实层',hint:'先写清楚发生了什么，不要写评价。',items:[
+  {k:'desc',t:'textarea',full:true,req:true,label:'事件一句话描述',em:'WHAT',hint:'用最朴素的话，不用委婉语。例：顾客在门店餐食中发现异物，视频已上传抖音。'},
+  {k:'when',t:'text',req:true,label:'首次曝光时间',em:'WHEN',hint:'例：11-21 10:20'},
+  {k:'platform',t:'select',req:true,label:'首发平台',em:'WHERE',opts:['抖音','微博','小红书','知乎','微信公众号','新闻媒体','黑猫投诉','境外平台']},
+  {k:'accountType',t:'select',label:'首发账号类型',em:'WHO',opts:['消费者个人','认证用户','垂直领域 KOL','媒体机构','匿名账号','竞品关联账号']},
+  {k:'company',t:'text',req:true,label:'公司 / 机构名',em:'ENTITY',hint:'用于话术署名与案例编号'},
+ ]},
+ {g:'乙',name:'证据与烈度',hint:'2020 年代危机的第一变量：有没有画面。',items:[
+  {k:'evidence',t:'select',req:true,label:'视觉证据',em:'PROOF',opts:['无','截图','照片','视频','录音或内部文件']},
+  {k:'magnitude',t:'select',req:true,label:'当前传播量级',em:'SCALE',opts:['单点（<1 万）','扩散（1–50 万）','破圈（50 万–千万）','全民（千万+）']},
+  {k:'victims',t:'select',req:true,label:'受害情况',em:'HARM',opts:['无具体受害者','有轻微损失','有人身伤害','有重大伤亡']},
+  {k:'subject',t:'select',req:true,label:'涉事主体',em:'SCOPE',opts:['本公司直营','子公司','加盟商或供应商','员工个人','第三方冒用']},
+ ]},
+ {g:'丙',name:'责任层',hint:'归因档位由这一组决定，别自我美化。',items:[
+  {k:'fault',t:'select',req:true,label:'我方主观过错',em:'FAULT',opts:['无过错，指控失实','有过失但非故意','明知风险未处理','长期系统性做法']},
+  {k:'history',t:'select',req:true,label:'近 3 年同类事件',em:'HISTORY',opts:['无','有 1 次已处理','多次或曾被处罚']},
+  {k:'regulator',t:'select',req:true,label:'监管 / 警方',em:'REG',opts:['无介入','已询问','已立案调查','已作出处罚']},
+  {k:'leak',t:'select',label:'内部文件外流风险',em:'LEAK',opts:['低','中','高']},
+ ]},
+ {g:'丁',name:'决策层',hint:'这一组决定话术能写到多硬、什么时候发。',items:[
+  {k:'legal',t:'checks',full:true,label:'可能触发的法律义务',em:'LEGAL',opts:['消费者权益','食品安全','个人信息保护','劳动','证券披露','知识产权','暂不明确']},
+  {k:'business',t:'select',label:'业务影响面',em:'EXPOSURE',opts:['单店或单产品','单一渠道','核心产品线','全公司主营']},
+  {k:'responseHours',t:'select',req:true,label:'计划首次回应',em:'WINDOW',opts:[['2 小时内','2'],['6 小时内','6'],['24 小时内','24'],['已超过 24 小时','99']]},
+  {k:'channel',t:'select',req:true,label:'计划首发渠道',em:'CHANNEL',opts:[['原事发平台','origin'],['官方微博','weibo'],['公众号','wechat'],['官网','site'],['媒体通稿','pr'],['暂不公开','none']]},
+  {k:'contact',t:'text',label:'对外对接人',em:'OWNER',hint:'姓名 + 职位，会写进话术'},
+ ]},
+];
+
+/* ---------- 预制案例 ---------- */
+const PRESETS={
+ food:{desc:'顾客称在门店餐食中吃出异物，现场视频已上传抖音，播放量 180 万。',when:'11-21 09:40',platform:'抖音',accountType:'消费者个人',company:'禾谷餐饮',evidence:'视频',magnitude:'扩散（1–50 万）',victims:'有轻微损失',subject:'加盟商或供应商',fault:'有过失但非故意',history:'有 1 次已处理',regulator:'已询问',leak:'中',legal:['消费者权益','食品安全'],business:'核心产品线',responseHours:'2',channel:'origin',contact:'王岚 / 公关负责人'},
+ data:{desc:'App 用户称后台数据包可被越权访问，含姓名与手机号；内部群聊截图流出，称该问题三个月前已被上报。',when:'11-20 22:10',platform:'知乎',accountType:'匿名账号',company:'澜图科技',evidence:'录音或内部文件',magnitude:'破圈（50 万–千万）',victims:'无具体受害者',subject:'本公司直营',fault:'明知风险未处理',history:'无',regulator:'已立案调查',leak:'高',legal:['个人信息保护','证券披露'],business:'全公司主营',responseHours:'6',channel:'weibo',contact:'陈默 / CTO'},
+ rumor:{desc:'竞品关联营销号发布视频，称我方产品“检出禁用成分”，视频中检测报告无编号、无机构名称。',when:'11-21 08:15',platform:'微博',accountType:'竞品关联账号',company:'澄野生物',evidence:'视频',magnitude:'单点（<1 万）',victims:'无具体受害者',subject:'第三方冒用',fault:'无过错，指控失实',history:'无',regulator:'无介入',leak:'低',legal:['知识产权','消费者权益'],business:'核心产品线',responseHours:'2',channel:'origin',contact:'林澈 / 品牌总监'},
+ recall:{desc:'监管部门通报某批次产品指标不合格，公司决定召回；两年前曾有同类批次被点名。',when:'11-21 11:00',platform:'新闻媒体',accountType:'媒体机构',company:'百岭食品',evidence:'录音或内部文件',magnitude:'破圈（50 万–千万）',victims:'有轻微损失',subject:'本公司直营',fault:'长期系统性做法',history:'多次或曾被处罚',regulator:'已作出处罚',leak:'中',legal:['食品安全','证券披露'],business:'全公司主营',responseHours:'6',channel:'pr',contact:'赵珩 / 董秘'}
+};
+const CREATOR_PRESETS={
+ copy:{desc:'另一博主发对比图，称我的视频脚本与其半年前内容高度相似，要求我公开解释。',when:'11-21 10:00',platform:'微博',accountType:'认证用户',company:'（账号名）林野的频道',evidence:'截图',magnitude:'扩散（1–50 万）',victims:'无具体受害者',subject:'第三方冒用',fault:'有过失但非故意',history:'无',regulator:'无介入',leak:'低',legal:['知识产权'],business:'单一渠道',responseHours:'2',channel:'origin',contact:'本人'},
+ ad:{desc:'粉丝指出我上一期视频是商单，但片尾没有标注广告，评论区已经在刷「恰饭不标」。',when:'11-20 21:30',platform:'抖音',accountType:'消费者个人',company:'（账号名）林野的频道',evidence:'截图',magnitude:'单点（<1 万）',victims:'无具体受害者',subject:'本公司直营',fault:'有过失但非故意',history:'无',regulator:'无介入',leak:'低',legal:['消费者权益'],business:'单一渠道',responseHours:'2',channel:'origin',contact:'本人'},
+ ban:{desc:'账号突然被限流，播放量从 20 万掉到 2 千，我在私信和评论区被粉丝质问「是不是被处罚了」。',when:'11-21 08:00',platform:'抖音',accountType:'消费者个人',company:'（账号名）林野的频道',evidence:'无',magnitude:'扩散（1–50 万）',victims:'无具体受害者',subject:'本公司直营',fault:'无过错，指控失实',history:'无',regulator:'无介入',leak:'低',legal:['暂不明确'],business:'全公司主营',responseHours:'6',channel:'origin',contact:'本人'},
+ fan:{desc:'一位买家发视频称我带货的产品「是三无产品」，要求退款并公开检测报告。',when:'11-21 09:10',platform:'小红书',accountType:'消费者个人',company:'（账号名）林野的频道',evidence:'视频',magnitude:'扩散（1–50 万）',victims:'有轻微损失',subject:'第三方冒用',fault:'无过错，指控失实',history:'无',regulator:'已询问',leak:'低',legal:['消费者权益','知识产权'],business:'单一渠道',responseHours:'2',channel:'origin',contact:'本人'}
+};
+
+/* ---------- 表单渲染 ---------- */
+function renderForm(){
+  const host=$('#intakeForm');
+  host.innerHTML=FIELDS.map(fs=>{
+    const items=fs.items.map(it=>{
+      const id='f_'+it.k;
+      const lab='<label for="'+id+'"><em>'+it.em+'</em>'+it.label+(it.req?' <u>*</u>':'')+'</label>';
+      let ctrl='';
+      if(it.t==='select'){
+        ctrl='<select id="'+id+'" data-k="'+it.k+'"><option value="">请选择…</option>'+
+          it.opts.map(o=>{const v=Array.isArray(o)?o[1]:o,t=Array.isArray(o)?o[0]:o;return '<option value="'+esc(v)+'">'+esc(t)+'</option>'}).join('')+'</select>';
+      }else if(it.t==='textarea'){
+        ctrl='<textarea id="'+id+'" data-k="'+it.k+'" rows="3" placeholder=""></textarea>';
+      }else if(it.t==='checks'){
+        ctrl='<div class="checks" data-k="'+it.k+'">'+it.opts.map(o=>'<label><input type="checkbox" value="'+esc(o)+'">'+esc(o)+'</label>').join('')+'</div>';
+      }else{
+        ctrl='<input type="text" id="'+id+'" data-k="'+it.k+'" autocomplete="off">';
+      }
+      return '<div class="f'+(it.full||it.t==='checks'?' full':'')+'" data-wrap="'+it.k+'">'+lab+ctrl+(it.hint?'<span class="hint">'+it.hint+'</span>':'')+'</div>';
+    }).join('');
+    return '<div class="fieldset"><div class="fs-head"><span class="k"><b>'+fs.g+'</b> '+fs.name+'</span><span class="ln"></span><span class="hint" style="font-size:11px">'+fs.hint+'</span></div><div class="grid2">'+items+'</div></div>';
+  }).join('');
+
+  host.addEventListener('input',onFieldChange);
+  host.addEventListener('change',onFieldChange);
+  const legal=syncLegal();
+  host.addEventListener('change',()=>{ if(event.target.closest('.checks')) syncLegal(); });
+}
+function syncLegal(){
+  const box=$('[data-k="legal"]'); const sel=$$('input[type=checkbox]:checked',box).map(i=>i.value);
+  S.ev.legal=sel; return sel;
+}
+function onFieldChange(e){
+  const t=e.target;
+  const k=t.dataset.k || t.closest('[data-k]')?.dataset.k;
+  if(!k) return;
+  if(t.type==='checkbox'){ S.ev.legal=$$('[data-k="legal"] input:checked').map(i=>i.value); }
+  else S.ev[k]=t.value;
+  if(k==='company'&&t.value) $('#caseName').textContent=t.value+' · 待命名事件';
+  updateReadiness();
+}
+function fillForm(ev){
+  FIELDS.forEach(fs=>fs.items.forEach(it=>{
+    const el=$('[data-k="'+it.k+'"]');
+    if(!el) return;
+    if(it.t==='checks'){
+      $$('input',el).forEach(i=>i.checked=(ev[it.k]||[]).includes(i.value));
+    }else if(el.value!==undefined){ el.value=ev[it.k]||''; }
+  }));
+}
+function readForm(){
+  const ev={};
+  FIELDS.forEach(fs=>fs.items.forEach(it=>{
+    const el=$('[data-k="'+it.k+'"]');
+    if(!el) return;
+    if(it.t==='checks') ev[it.k]=$$('input:checked',el).map(i=>i.value);
+    else ev[it.k]=el.value.trim();
+  }));
+  S.ev=ev; return ev;
+}
+function readiness(){
+  const req=FIELDS.flatMap(f=>f.items).filter(i=>i.req);
+  const done=req.filter(i=>{
+    const v=S.ev[i.k];
+    return Array.isArray(v)?v.length>0:!!v;
+  }).length;
+  return {pct:Math.round(done/req.length*100),done,total:req.length};
+}
+function updateReadiness(){
+  const r=readiness();
+  $('#readyVal').innerHTML=r.pct+'<small>%</small>';
+  $('#readyBar').innerHTML=Array.from({length:12},(_,i)=>'<i class="'+(i<Math.round(r.pct/100*12)?'on':'')+'"></i>').join('');
+  $('#readyCap').textContent = r.pct===100?'字段完整，可以推演。':r.done+' / '+r.total+' 项必填已完成，缺项会削弱定性可靠性。';
+  $('#runBtn').style.opacity = r.pct===100?1:.78;
+}
+
+const AUD_LABEL={creator:'自媒体 / 个人 IP',sme:'小微企业主',enterprise:'品牌 / 大企业'};
+const AUD_PRESETS={
+  creator:{copy:['被指洗稿 / 抄袭','对方发对比图，你手上有原始素材'],
+           ad:['商单未披露','粉丝指出广告未标注，评论区在刷'],
+           ban:['限流 / 违规判定','播放量断崖，粉丝质问你被处罚了'],
+           fan:['带货产品被指三无','买家发视频要求检测报告']},
+  sme:{food:['门店异物投诉','视频上热搜，门店侧证据不足'],
+       data:['客户数据泄露','内部截图外流，监管可能介入'],
+       rumor:['同行造谣 / 恶意差评','对方账号持续发布失实内容'],
+       recall:['批次产品召回','已知缺陷，历史有同类记录']},
+  enterprise:{food:['门店异物投诉','视频上热搜，门店侧证据不足'],
+       data:['App 用户数据泄露','内部截图外流，监管可能介入'],
+       rumor:['竞品关联账号造谣','失实视频扩散，我方有完整证据'],
+       recall:['批次产品召回','已知缺陷，历史有同类记录']}
+};
+function bindPresets(){
+  const box=$('#presetBox'); if(!box) return;
+  const set=(S.aud==='creator'?CREATOR_PRESETS:PRESETS);
+  const meta=AUD_PRESETS[S.aud]||AUD_PRESETS.sme;
+  box.innerHTML=Object.keys(meta).filter(k=>set[k]).map(k=>
+    `<button type="button" class="preset" data-preset="${k}"><b>${meta[k][0]}</b>${meta[k][1]}</button>`).join('');
+  $$('.preset',box).forEach(b=>b.onclick=()=>{
+    const set=(S.aud==='creator'?CREATOR_PRESETS:PRESETS);
+    const d=set[b.dataset.preset]; if(!d) return;
+    S.ev={...d,legal:[...(d.legal||[])]};
+    fillForm(S.ev); $('#caseName').textContent=d.company+' · 待命名事件';
+    updateReadiness(); toast('已载入场景：'+meta[b.dataset.preset][0]);
+  });
+}
+function setAud(a){
+  S.aud=a; LS.set('aud',a);
+  $$('#audOpts button').forEach(b=>b.classList.toggle('on',b.dataset.a===a));
+  const note={creator:'自媒体的话术不发在新闻稿里，发在自己的账号上。语气、署名、责任边界全部不同——模板已切到第一人称。',
+    sme:'小微企业主：没有公关部，出事的时候你就是发言人。默认按「单店 / 单产品」的暴露面推演。',
+    enterprise:'品牌 / 大企业：涉及多部门、披露义务与投资者关系，默认按「全公司主营」的暴露面推演。'}[a];
+  $('#audNote').textContent=note;
+  bindPresets();
+  if(S.cf){ S.cf=analyze(S.ev); renderDiagnosis(S.cf); renderSandtable(S.cf); S.tab=S.cf.stance; renderStatement(S.cf,S.tab); renderRedteam(S.cf); railUpdate(S.cf); }
+}
+
+/* ---------- 案例编号 ---------- */
+function newCaseId(){
+  const d=new Date(); const p=n=>String(n).padStart(2,'0');
+  return 'CS-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+String(Math.floor(Math.random()*90)+10);
+}
+
+/* =========================================================
+   推演引擎
+   ========================================================= */
+const IDX={
+  mag:{'单点（<1 万）':0,'扩散（1–50 万）':1,'破圈（50 万–千万）':2,'全民（千万+）':3},
+  ev:{'无':0,'截图':1,'照片':2,'视频':3,'录音或内部文件':4},
+  harm:{'无具体受害者':0,'有轻微损失':1,'有人身伤害':2,'有重大伤亡':3},
+  reg:{'无介入':0,'已询问':1,'已立案调查':2,'已作出处罚':3},
+  hist:{'无':0,'有 1 次已处理':1,'多次或曾被处罚':2},
+  subj:{'本公司直营':0,'子公司':1,'加盟商或供应商':2,'员工个人':1,'第三方冒用':0}
+};
+const i=(m,k,def=0)=>{const v=IDX[m][k];return v===undefined?def:v};
+
+function analyze(ev){
+  const cf={};
+  cf.id=$('#caseId').textContent;
+  cf.ev=ev;
+  /* --- L1 归因 --- */
+  const fault=ev.fault||'';
+  cf.type = fault==='无过错，指控失实'?'victim' : fault==='有过失但非故意'?'accident' : 'preventable';
+  cf.typeLabel = cf.type==='victim'?'受害者型' : cf.type==='accident'?'意外型' : '可预防型';
+  let pts = cf.type==='victim'?0 : cf.type==='accident'?2 : 4;
+  const hist=i('hist',ev.history);
+  pts += hist===1?1 : hist===2?2 : 0;
+  const reg=i('reg',ev.regulator);
+  if(reg>=2) pts+=1;
+  if(fault==='长期系统性做法') pts+=1;
+  if(ev.subject==='加盟商或供应商') pts+=0.5;
+  pts=Math.round(pts*10)/10;
+  cf.pts=pts;
+  cf.level = pts<=1.5?'低' : pts<=4?'中':'高';
+  cf.stance = cf.level==='低'?'A' : cf.level==='中'?'B':'C';
+  cf.stanceName = cf.stance==='A'?'澄清 · 举证 · 求援' : cf.stance==='B'?'承认 · 补救 · 制度修正':'不作辩解 · 全面承担';
+  cf.stanceSub = cf.stance==='A'
+    ? '指控在事实上不成立，我方握有可公开证据。硬气是唯一正确的选择——但必须打到底。'
+    : cf.stance==='B'
+    ? '确实发生了，我方有过失但非故意。公众对「认错」的宽容度，远高于企业的想象。'
+    : '不是一次失误，而是长期积弊。任何辩解都会被读成「还在骗」，彻底是唯一策略。';
+  cf.stanceBan = cf.stance==='A'?'禁止：道歉（道歉等于认罪）、任何「但是」'
+    : cf.stance==='B'?'禁止：甩锅给员工 / 供应商 / 系统、任何「个别」'
+    : '禁止：任何解释、「部分属实」、「行业惯例」';
+
+  /* --- 烈度 --- */
+  let inten = [10,30,55,80][i('mag',ev.magnitude,1)]
+    + [0,6,10,18,24][i('ev',ev.evidence)]
+    + [0,6,14,26][i('harm',ev.victims)]
+    + [0,6,12][hist]
+    + [0,4,10,14][reg]
+    + (ev.business==='全公司主营'?10:ev.business==='核心产品线'?6:ev.business==='单一渠道'?3:0);
+  cf.intensity=clamp(Math.round(inten),8,100);
+  cf.peakHour=clamp(Math.round(2+i('mag',ev.magnitude,1)*1.6+i('ev',ev.evidence)*1.1+(ev.victims==='有重大伤亡'?2:0)),2,14);
+
+  const base=cf.intensity;
+  cf.scenarios=[
+    {key:'opt',nm:'乐观 · 处置得当',lv:Math.round(base*0.55),peak:Math.max(2,Math.round(cf.peakHour*0.8)),dur:24,
+     note:'前提：2 小时内首发、当事人先于公众被联系、有可核验证据。'},
+    {key:'base',nm:'基准 · 常规演化',lv:base,peak:cf.peakHour,dur:48,
+     note:'前提：6 小时内回应，声明只说事实不说套话，无新增证据。'},
+    {key:'pess',nm:'悲观 · 二次引爆',lv:clamp(Math.round(base*1.3+8),10,100),peak:cf.peakHour+5,dur:96,
+     note:'前提：出现历史材料 / 内部截图 / 受害者家属发声，任一即可触发。'}
+  ];
+
+  /* --- 阶段 --- */
+  const domain = (ev.legal||[]).includes('个人信息保护')?'data'
+    : (ev.legal||[]).includes('知识产权')?'rumor'
+    : (ev.legal||[]).includes('食品安全')?'food' : 'general';
+  cf.domain=domain;
+  const extra2 = cf.type==='victim'
+    ? ['向平台提交不实信息申诉，要求标注争议','固定证据链：原始文件、发布时间、账号归属']
+    : cf.type==='accident'
+    ? ['向监管口头报告，说明已知与未知','内部全员通知：统一口径，禁止员工个人对外回应']
+    : ['保全全部记录，严禁清理聊天记录（这是刑事风险）','主动向监管报告，不等对方来问'];
+  cf.stages=[
+    {win:'T+0 → 6h',label:'爆发',ask:'舆论在问：这是真的吗？',
+     actions:['锁定三条可以公开的事实，指定唯一发言人','不删评论、不控评——删帖是最快的二次引爆','先联系第一位当事人，早于任何公开声明','准备证据包：时间线 / 记录 / 检测报告 / 账号归属']},
+    {win:'T+6 → 24h',label:'定性',ask:'舆论在问：这是惯犯吗？',
+     actions:['发出第一份声明：只讲事实 + 态度 + 已做的第一件事', cf.type==='preventable'?'不要试图把系统性问题和单次事故切开——切不开，只会被当成撒谎':'把单次事故与系统性问题切开', ...extra2.slice(0,2)]},
+    {win:'T+24 → 48h',label:'追责',ask:'舆论在问：谁负责？赔多少？',
+     actions:['公布补偿方案，具体到金额与方式','公布原因调查：技术性解释，不辩护','处理直接责任人，级别要够（罚一个店长 = 没处理）','高管出面，不要只发文字稿']},
+    {win:'T+48 → 72h+',label:'结构',ask:'舆论在问：这个行业是不是都这样？',
+     actions:['公布制度性整改：可验证、有时间表、有责任人','引入第三方监督，并承诺不预先通知的抽查','回访受害者与已购客户，公开进度','把议题从「我错了」升级到「我改了什么」']}
+  ];
+
+  /* --- 二次引爆点 --- */
+  const trig=[];
+  if(hist>=1) trig.push({k:'历史记录',t:'裁判文书网、信用中国、黑猫投诉的历史记录被检索出来，话题从「这一次」变成「第几次」'});
+  if(ev.leak==='高') trig.push({k:'内部材料',t:'群聊截图或邮件流出，「三个月前就上报过」的叙事一旦成立，性质从过失变为隐瞒'});
+  if(ev.leak==='中') trig.push({k:'内部材料',t:'员工私下讨论外流，出现「公司内部早就知道」的爆料帖'});
+  if(ev.subject==='加盟商或供应商') trig.push({k:'责任外溢',t:'加盟商 / 供应商反水，接受媒体采访，把责任链条公开化'});
+  if(reg>=1) trig.push({k:'监管动作',t:'监管通报在 24–48 小时内落地，与舆论叠加形成第二波高峰'});
+  if(ev.business==='全公司主营'||ev.business==='核心产品线') trig.push({k:'商业反应',t:'渠道商暂停进货 / 股价异动，财经媒体切入，议题转向经营风险'});
+  trig.push({k:'人物线',t:'前员工在脉脉、知乎补充细节；高管三年前的公开言论被翻出'});
+  trig.push({k:'对比素材',t:'竞品投放「行业对比」内容，把你的个案变成行业标准问题'});
+  if(ev.victims!=='无具体受害者') trig.push({k:'受害者发声',t:'受害者本人或家属开通账号直接发声，绕过企业叙事，情绪权重最高'});
+  cf.triggers=trig.slice(0,7);
+
+  /* --- 平台迁移 --- */
+  const MIG={
+    '抖音':['抖音','微博','小红书','新闻媒体','知乎'],
+    '微博':['微博','抖音','知乎','微信公众号','新闻媒体'],
+    '小红书':['小红书','微博','抖音','知乎','新闻媒体'],
+    '知乎':['知乎','微信公众号','微博','新闻媒体','抖音'],
+    '微信公众号':['微信公众号','微博','知乎','新闻媒体','抖音'],
+    '新闻媒体':['新闻媒体','微博','抖音','知乎','微信公众号'],
+    '黑猫投诉':['黑猫投诉','微博','抖音','新闻媒体','知乎'],
+    '境外平台':['境外平台','微博','知乎','新闻媒体','抖音']
+  };
+  cf.migration=MIG[ev.platform]||MIG['微博'];
+
+  /* --- 利益相关方 --- */
+  const SH=[
+    {nm:'直接受害者 / 家属',want:'一个能立刻找到的人，和一个具体的数字',w:ev.victims==='无具体受害者'?35:95},
+    {nm:'存量客户 / 已购用户',want:'我用过的东西有没有问题，我要不要退',w:60},
+    {nm:'一线员工',want:'公司到底什么口径，我会不会被推出去顶',w:55},
+    {nm:'渠道 / 加盟商',want:'货能不能退，损失谁承担，什么时候给准话',w:ev.subject==='加盟商或供应商'?85:45},
+    {nm:'监管 / 主管部门',want:'你有没有主动报告，有没有隐瞒，整改能不能验收',w:reg>=1?92:50},
+    {nm:'平台方',want:'这条内容要不要限流，你会不会配合',w:ev.magnitude&&i('mag',ev.magnitude,1)>=2?65:40},
+    {nm:'投资者 / 董秘办',want:'这事会不会触发披露义务，会不会影响业绩',w:ev.business==='全公司主营'?88:35},
+    {nm:'媒体',want:'有没有独家，有没有人肯实名说话',w:60},
+    {nm:'内部举报者 / 前员工',want:'我说的话有没有人信，我会不会被追溯',w:ev.leak==='高'?80:30},
+    {nm:'同行业者',want:'别把火烧到我身上，要不要提前切割',w:ev.business==='全公司主营'?55:30}
+  ].sort((a,b)=>b.w-a.w);
+  cf.stakeholders=SH;
+
+  /* --- 三个追问 --- */
+  const Q=[];
+  if(hist>=1||ev.leak!=='低') Q.push({q:'你们是不是早就知道？',a:'这个问题不能用「正在核实」回答。要么给出确切的时间点与上报路径，要么承认管理失灵——中间地带等于默认隐瞒。'});
+  else Q.push({q:'你们什么时候知道的？',a:'给出精确到小时的内部时间线，并说明为什么在这个时点才回应。任何模糊表述都会被解读为拖延。'});
+  if(ev.victims!=='无具体受害者') Q.push({q:'赔多少，怎么赔，什么时候到账？',a:'受害者算不出来 = 没诚意。给出金额、方式、到账时限三个数字，并说明如何主动联系而非等对方申请。'});
+  else Q.push({q:'影响范围到底有多大，我怎么知道我不在名单里？',a:'给范围、给查询入口、给自查方法。没有可自查的渠道，「请放心」三个字等于零。'});
+  if(ev.magnitude&&i('mag',ev.magnitude,1)>=2||ev.accountType==='竞品关联账号')
+    Q.push({q:'你们是不是在删帖、在压热搜？',a:'这是最难自证的问题。唯一有效的回答是公开承诺不删帖并接受截图监督——说了就必须做到。'});
+  else Q.push({q:'谁负责？负责人会不会被处理？',a:'级别比态度重要。罚一线等于告诉公众「我们没打算改」。'});
+  cf.questions=Q.slice(0,3);
+
+  cf.statements=buildStatements(ev,cf);
+  if(S.aud==='creator') cf.statements=creatorPack(ev);
+  return cf;
+}
+
+function creatorPack(ev){
+  const co=ev.company||'我', when=ev.when||'【时间】', pf=ev.platform||'【平台】', td=today();
+  const sd=shortDesc(ev);
+  const A=`关于${when}那条说我“${sd}”的内容，我把事情从头说一遍。
+
+一、【事实一：带时间、带原始链接或后台数据】
+二、【事实二】
+三、【事实三】
+
+原始素材我放在这里：【链接 / 截图 / 后台截图】，任何人可以自己核对。
+
+我不要求谁道歉，也不会删评论。但如果接下来还有人拿这张图继续传，我会走平台申诉和律师函——这两件事我已经在做了。
+
+${co}
+${td}`;
+  const B=`这条我认。
+
+${when}那条【内容】里，我【具体错在哪，一句话，不修饰】。
+
+不是我粗心，是我【根本没核就发了 / 为了赶时效省了核实】。这个没得洗。
+
+已经做的：
+一、【删除 / 更正 / 置顶道歉，写明时间】
+二、【对被影响的人的具体补救：补一条澄清、退回商单费用、公开原始素材】
+三、【防止再犯的具体规则：以后引用必须附原始链接，不确定的不发】
+
+我知道掉粉是应该的。掉完再涨回来，比装没事强。
+
+${co}
+${td}`;
+  const C=`关于【事件】，我说清楚，不解释。
+
+【一句话完整陈述事实，不加任何限定词】
+
+这件事是我的问题。不是团队的，不是合作品牌方的。
+
+即日起：
+一、【停止的合作 / 删除的内容 / 暂停更新】，直到【条件】；
+二、对【受影响方】的补偿：【具体数字或方式】；
+三、【责任承担：退款 / 赔偿 / 接受平台处理】。
+
+我不会用小号、不会找水军、不会删评论。所有质疑我都留在这里。
+
+${co}
+${td}`;
+  const mk=(st,text,meta,variants,donts)=>({st,text,meta,variants,donts});
+  return {
+    A:mk('A',A,{time:'2 小时内',channel:pf+' 的原帖 / 置顶评论',fit:'指控失实、我手上有原始素材'},
+      [{nm:'对当事人或原作（私信优先）',text:`这条我看到了。我先把原始文件发你，你看完如果还认为有问题，我按你说的改。在此之前我不公开发言，避免我们两边被带节奏。`},
+       {nm:'对合作品牌方',text:`这件事目前只在我的账号范围内，涉及你们的画面我已暂时下架。如果 24 小时内升级，我会主动告知并承担相应损失。`}],
+      ['「只是借鉴」「二次创作」「行业内都这样」——这三句在自媒体语境里等于承认','拿「团队」当挡箭牌：个人 IP 没有团队可推','拉黑、删评：截图会流出去，平台也留记录','只在评论区零散回应，不发一条正式的——会被切成截图']),
+    B:mk('B',B,{time:'2 小时内',channel:'原平台 + 置顶',fit:'确实错了、但不涉及主观恶意'},
+      [{nm:'对老粉（放在评论区第一条）',text:`不删评，不关评论。觉得我恶心可以取关，我不怪谁。但这条我留着，提醒自己以后引用先附链接。`},
+       {nm:'对品牌方',text:`这条涉及你们的产品，我已停止相关推荐。是否需要我补一条说明，我配合。`}],
+      ['「我也是受害者」「品牌方给我的资料就是这样」——把责任推给甲方，粉丝不会买','用「完整版在主页」把道歉藏在别处','道歉里夹带货链接']),
+    C:mk('C',C,{time:'尽快，越慢越糟',channel:'全平台同步 + 停更',fit:'涉及抄袭、售假、严重违规'},
+      [{nm:'对受访者 / 当事人',text:`我不辩解。你要的赔偿和公开更正，我按你说的做。具体方案我私信你，你也可以公开。`},
+       {nm:'对平台（申诉 / 说明用）',text:`账号【ID】，关于【事件】的说明与整改材料见附件。我接受平台依规处理，不申诉减轻处罚。`}],
+      ['任何「如果」「部分」「被恶意剪辑」——这一档说这些等于自杀','用捐款、做公益来对冲','换个号继续更新'])
+  };
+}
+
+/* ---------- 话术生成 ---------- */
+function shortDesc(ev){
+  let d=(ev.desc||'').replace(/[。；;]$/,'').trim();
+  // 引述时去掉「已上传/播放量/转发」这类叙述性尾巴，避免与模板中的平台名重复
+  const parts=d.split(/[，,]/);
+  if(parts.length>1){
+    const kept=parts.filter(x=>!/上传|播放量|转发|热搜|截图|点赞/.test(x));
+    if(kept.length) d=kept.join('，');
+  }
+  if(d.length>52) d=d.slice(0,50)+'…';
+  return d;
+}
+function today(){ return $('#clock').textContent; }
+function buildStatements(ev,cf){
+  const sd=shortDesc(ev), co=ev.company||'【公司名】', td=today(), when=ev.when||'【时间】', pf=ev.platform||'【平台】';
+  const contact=ev.contact||'【姓名 / 职位】';
+  const dom=cf.domain;
+  const regWord = dom==='data'?'网信部门与公安机关' : dom==='food'?'市场监管部门' : '主管部门';
+  const topic = dom==='food'?'食品安全' : dom==='data'?'数据安全' : dom==='rumor'?'产品安全' : '此事';
+  const subjA = ev.subject==='加盟商或供应商'?'涉事加盟门店' : ev.subject==='子公司'?'涉事子公司' : '涉事门店与团队';
+  const subjB = ev.subject==='加盟商或供应商'?'加盟商' : ev.subject==='员工个人'?'当事员工' : ev.subject==='子公司'?'子公司':'任何一位一线伙伴';
+  const linkLine = ev.fault==='明知风险未处理'?'决策与风控' : ev.fault==='长期系统性做法'?'管理与文化' : '流程与培训';
+  const victimWord = dom==='data'?'受影响的用户' : dom==='food'?'受影响的顾客' : '当事消费者';
+  const harmWord = dom==='data'?'担忧' : dom==='food'?'恐惧' : '损失';
+  const legalMove = ev.accountType==='竞品关联账号'?'向市场监管部门举报，并委托律师事务所固定证据'
+    : ev.accountType==='匿名账号'?'向平台提交申诉并向公安机关报案' : '委托律师事务所处理';
+  const causeLine = ev.fault==='有过失但非故意'
+    ? (ev.subject==='加盟商或供应商'?'加盟门店未按操作规范执行，而我们对加盟体系的日常稽核不到位'
+      : ev.subject==='员工个人'?'当事员工的操作失误，而我们的复核机制未能拦截'
+      : '现场未按规范执行，而我们的现场管理没有及时发现')
+    : '【直接原因，一句话说清，不解释动机】';
+  const acts = dom==='food'
+    ? ['14:20 已下架全部同批次产品，共 1,240 件','对已确认的 37 位顾客全额退款，并补偿每人 500 元','涉事门店停业整顿，全国门店启动为期 30 天的自查']
+    : dom==='data'
+    ? ['22:40 已关闭涉事接口，并完成全量访问日志排查','已向'+regWord+'报告，全面配合调查','已委托【第三方安全机构】进行独立渗透测试']
+    : dom==='rumor'
+    ? ['已向平台提交不实信息申诉，附完整检测报告','已委托律师事务所固定证据并发出律师函','已开通专线，接受媒体与消费者核验']
+    : ['已停止相关业务，具体范围为【范围】','已对受影响方作出安排：【金额 / 方式 / 期限】','已成立专项小组，由【高管姓名 / 职位】负责'];
+
+  const A=`关于 ${when} 在${pf}出现的“${sd}”一说，${co}作出如下说明：
+
+第一，该说法与我们核查到的事实不符。${subjA}的实际情形是【核心事实一：时间 + 动作，一句话，附具体数字】。
+
+第二，【核心事实二：可验证的记录，如监控时间点、检测报告编号、合同条款】。
+
+第三，截至${when}，我们已完成内部核查、固定相关记录，并提交了第一轮申诉。
+
+以上事实均有据可查。相关证据已整理为【证据包名称】，可向媒体与监管部门完整提供。
+
+我们理解公众对${topic}的关切，也感谢提出质疑的人让这个问题被看见。但我们不能接受在事实未明之前，被以造谣、勒索或仿冒的方式对待。
+
+我们已就此事${legalMove}，并保留追究法律责任的权利。
+
+${co}
+${td}`;
+
+  const B=`${when}，我们注意到${pf}上关于“${sd}”的反映。经初步核查，该情况属实。
+
+原因是${causeLine}。这是我们${linkLine}的失职，责任在我们，不推给${subjB}。
+
+事发后我们已做三件事：
+一、${acts[0]}；
+二、${acts[1]}；
+三、${acts[2]}。
+
+对${victimWord}，我们知道任何补偿都无法弥补当时的${harmWord}。我们已安排专人（${contact}）与您联系，联系方式：【电话 / 邮箱】。
+
+接下来 72 小时内，我们会公布完整的原因调查；7 天内公布整改方案，包括【三项具体措施】，每一项都有明确的负责人和完成时间。
+
+我们不请求原谅，但会把这件事改到底。
+
+${co}
+${td}`;
+
+  const C=`关于“${sd}”，事实是：【一句话完整陈述，不修饰、不加限定词】。
+
+这不是一次意外，是我们的${linkLine}出了问题。我们不再解释原因，因为原因不能成为理由。
+
+我们已经做出以下决定，即日生效：
+一、全面停止【具体业务 / 产品线】，直至【外部独立机构】完成审查；
+二、对${victimWord}的安置方案：【具体、有数字、有期限】；
+三、相关责任人【停职 / 免职 / 移交司法机关】，处理结果将公开；
+四、主动向${regWord}报告，全面配合调查，不做任何形式的隐瞒。
+
+我们邀请【第三方机构 / 消费者代表 / 媒体】组成独立监督小组，未来 12 个月对【整改事项】进行不预先通知的抽查，结果全部公开。
+
+我们清楚，道歉不产生任何价值，只有改变才产生价值。这件事我们会用三年、五年，做到别人无法再质疑。
+
+${co}
+${td}`;
+
+  const mk=(st,text,meta,variants,donts)=>({st,text,meta,variants,donts});
+
+  return {
+    A:mk('A',A,
+      {time:'2 小时内',channel:ev.channel==='origin'?'原事发平台':pf,fit:'事实成立、证据在手、无前科'},
+      [{nm:'对直接相关方（客户 / 合作方）',text:`这件事对您的影响是【具体影响】。我们的对接人是 ${contact}，今天之内会主动联系每一位，不需要您来找我们。`},
+       {nm:'对监管 / 平台',text:`关于 ${when} 的网络反映，现将核查情况报告如下：一、事实经过【时间线】；二、证据清单【附件 1–3】；三、我方已采取的措施【逐条】。我公司将全面配合核查，如需补充材料，可随时联系 ${contact}。`}],
+      ['「保留追究法律责任的权利」后面没有动作——这句话一旦说了不做，第二波舆情就是「虚张声势」','任何形式的「但是」——红队第一个攻击点','把「我们理解」写成「我们也很委屈」']),
+    B:mk('B',B,
+      {time:ev.responseHours==='2'?'2 小时内':'6 小时内',channel:ev.channel==='origin'?'原事发平台':'官方账号',fit:'事实成立、有过失但非故意、无系统性问题'},
+      [{nm:'对存量客户',text:`如果您购买过【批次 / 门店】的产品，可凭【凭证】直接【退款 / 换货】，无需说明理由。查询入口：【链接 / 电话】。`},
+       {nm:'对渠道 / 经销商',text:`即日起对【批次】执行无条件退货，运费与我方承担；已产生的渠道损失按【比例】分担，具体由区域负责人今日内逐一对接。`}],
+      ['「个别员工」「临时工」「外包人员」——这四个字是舆论的助燃剂','「给您带来不便，敬请谅解」——这不是道歉，是通知','长篇背景铺垫（「我司成立于 1998 年……」）——危机时刻没人关心你的历史']),
+    C:mk('C',C,
+      {time:'2 小时内，越慢越糟',channel:'全渠道同步 + 媒体通稿',fit:'存在主观故意、长期积弊、已被处罚'},
+      [{nm:'对员工（内部信，按会被泄露的标准写）',text:`这件事的责任在管理层，不在执行的一线同事。公司不会追究按指令行事的员工，相关安置方案将在【日期】前公布。对外请统一由公司发声，任何人不要个人回应。`},
+       {nm:'对投资者 / 监管',text:`一、事实：【完整陈述】；二、责任：管理层承担，已启动问责；三、整改：【四项措施 + 时间表】；四、赔偿：【金额与计提方式】。公司将依法履行信息披露义务。`}],
+      ['任何「如果……」「在一定程度上」「部分属实」——这三个词在这一档等于自杀','引用慈善捐款、历史荣誉来平衡——会被读成「想用钱买原谅」','把责任推给「行业惯例」——这是把整个行业拉下水，会引来同行反噬'])
+  };
+}
+
+/* =========================================================
+   评分引擎
+   ========================================================= */
+const RE={
+  digit:/\d/,
+  time:/\d{1,2}[:：]\d{2}|\d{1,2}\s*月\s*\d{1,2}\s*日|今日|截至|即日|小时内|天内/,
+  cause:/原因|经核查|经查|由于|因为|因[^为]/,
+  status:/已(下架|停业|暂停|召回|送医|封存|退款|补偿|解约|停职|免职|报警|报案|整改|关闭|报告)/,
+  source:/检测报告|监控|录像|清单|台账|记录|合同|第三方|审计|律师|报告编号/,
+  own:/责任在我们|是我们的(失职|问题|错)|我们错了|我们不推|不推给|我方责任|责任在管理层/,
+  empathy:/我们知道|我们理解|无法弥补|不请求原谅|不敢请求|感同身受/,
+  empathyTarget:/(顾客|用户|员工|家属|当事人|消费者|客户|乘客|业主|患者)/,
+  handoff:/每一位|逐户|上门|专人|主动联系/,
+  action:/停业|下架|召回|暂停|退款|补偿|退货|解约|停职|免职|送医|关闭/,
+  commit:/小时内|天内|即日|今日内|七天内|一周内|12 个月/,
+  third:/第三方|独立机构|审计|监督小组|公证|公开|独立/,
+  vague:/举一反三|加强管理|高度重视|密切关注|绝不姑息|深刻反思|引以为戒|全面提升|进一步加强/,
+  deflect:/个别(员工|门店|人员|客户)|部分门店|相关员工|临时工|外包|个人行为|不代表(公司|本店)/,
+  hedge:/但是|不过|然而|虽然|在一定程度上/,
+  emptyApology:/给您带来不便|敬请谅解|深表歉意|诚挚的歉意|万分抱歉/,
+  selfIncrim:/违规|违法|确实存在|明知|我们的错/,
+  victimBlame:/碰瓷|敲诈|恶意|醉酒|情绪激动|不实诉求|别有用心|职业打假/,
+  privacy:/身份证|住址|病历|手机号|家庭|单位地址/,
+  regulator:/监管|市监|市场监管|网信|公安|证监会|交易所|报告|备案|配合调查/
+};
+function scoreText(text, ev, cf){
+  const has=k=>RE[k].test(text);
+  const weCount=(text.match(/我们/g)||[]).length;
+  let fact=0;
+  if(has('time'))fact+=5; if(has('digit'))fact+=5; if(has('cause'))fact+=4;
+  if(has('status'))fact+=3; if(has('source'))fact+=3;
+  fact=clamp(fact,0,20);
+  let resp=6;
+  if(has('own'))resp+=7;
+  if(weCount>=2)resp+=4;
+  if(/不推给|不归咎|不解释原因/.test(text))resp+=3;
+  if(has('deflect'))resp-=7;
+  if(has('hedge')&&cf.stance!=='A')resp-=4;
+  resp=clamp(resp,0,20);
+  let emp=4;
+  if(has('empathy'))emp+=6;
+  if(has('empathyTarget'))emp+=4;
+  if(has('handoff'))emp+=3;
+  if(has('emptyApology')&&!has('empathy'))emp-=4;
+  if(has('victimBlame'))emp-=8;
+  emp=clamp(emp,0,20);
+  let act=3;
+  if(has('digit'))act+=4;
+  if(has('commit'))act+=4;
+  if(has('action'))act+=4;
+  if(has('third'))act+=3;
+  if(has('vague'))act-=6;
+  act=clamp(act,0,20);
+  let ch=0;
+  const h=ev.responseHours;
+  ch = h==='2'?12 : h==='6'?9 : h==='24'?5 : 1;
+  ch += ev.channel==='origin'?8 : ev.channel==='none'?0 : 4;
+  ch=clamp(ch,0,20);
+  const dims=[{k:'事实清晰度',v:fact},{k:'责任承担度',v:resp},{k:'共情真诚度',v:emp},{k:'行动具体性',v:act},{k:'渠道时机匹配',v:ch}];
+  const sum=dims.reduce((a,b)=>a+b.v,0);
+  const min=Math.min(...dims.map(d=>d.v));
+  const capped=min<=2;
+  const total=capped?Math.min(sum,70):sum;
+
+  const rk=[];
+  const si=(text.match(RE.selfIncrim)||[])[0];
+  rk.push({k:'法律自认风险',on:!!si&&!/法务|律师已(审|确认)/.test(text),
+    ev:si?`出现「${si}」等定性词，未经法务确认可能在诉讼中形成不利自认`:'未检出定性自认词'});
+  const gap=(text.match(RE.hedge)||[])[0];
+  rk.push({k:'截图断章风险',on:!!gap,
+    ev:gap?`出现「${gap}」，前后半句可被单独截图并反转语义`:'未检出可反转的转折结构'});
+  const vb=(text.match(RE.victimBlame)||[])[0];
+  const pv=RE.privacy.test(text);
+  let harmEv='未检出归咎受害者或隐私披露';
+  if(vb) harmEv=`出现「${vb}」，会被读成归咎受害者，舆情反弹加倍`;
+  else if(pv) harmEv='提及可识别个人隐私信息';
+  rk.push({k:'二次伤害风险',on:!!vb||pv,ev:harmEv});
+  const legal=ev.legal||[];
+  const needReg=legal.includes('证券披露')||legal.includes('个人信息保护')||legal.includes('食品安全');
+  rk.push({k:'合规遗漏风险',on:needReg&&!RE.regulator.test(text),
+    ev:needReg?`事件触发「${legal.filter(x=>['证券披露','个人信息保护','食品安全'].includes(x)).join('、')}」，正文未提及报告或配合调查`:'未触发强制报告类义务'});
+
+  return {dims,total,sum,capped,min,risks:rk};
+}
+
+/* =========================================================
+   渲染
+   ========================================================= */
+function renderDiagnosis(cf){
+  const ev=cf.ev;
+  $('#attrVal').innerHTML=cf.level+'<small>/ 归因 '+cf.pts+' 分</small>';
+  $('#attrBar').innerHTML=[0,1,2,3,4,5].map(n=>'<i class="'+(n<Math.round(clamp(cf.pts/6,0,1)*6)?'on '+(cf.level==='低'?'n':''):'')+'"></i>').join('');
+  $('#attrCap').innerHTML=`危机类型：<b>${cf.typeLabel}</b>。判定依据：主观过错「${ev.fault||'未填'}」+ 历史「${ev.history||'未填'}」+ 监管「${ev.regulator||'未填'}」+ 主体「${ev.subject||'未填'}」。${cf.level==='高'?'历史记录或主观故意已把归因推到高档，辩解空间为零。':cf.level==='中'?'归因中等：承认并补救是最稳的路径，但仍需给出可验证的具体动作。':'归因低：可以硬气，但必须打到底。'}`;
+  $('#stanceName').textContent=cf.stanceName;
+  $('#stanceSub').textContent=cf.stanceSub;
+  $('#stanceBan').textContent=cf.stanceBan;
+  $('#qaList').innerHTML=cf.questions.map((q,n)=>
+    `<div class="qa-item"><div class="q" style="font-family:var(--mono);font-size:12px;color:var(--verm)">Q${n+1}</div><div><div class="q">${esc(q.q)}</div><div class="a">${esc(q.a)}</div></div></div>`).join('');
+  $('#shMap').innerHTML=cf.stakeholders.map(s=>
+    `<div class="sh"><i class="pv" style="width:${s.w}%"></i><div class="hd"><span class="nm">${esc(s.nm)}</span><span class="w">W ${s.w}</span></div><div class="want">${esc(s.want)}</div></div>`).join('');
+}
+
+function chartSVG(cf){
+  const W=980,H=250,L=34,R=14,T=14,B=30;
+  const xs=h=>L+(h/96)*(W-L-R), ys=v=>H-B-(v/100)*(H-T-B);
+  const rnd=s=>{const x=Math.sin(s*127.1)*43758.5453;return x-Math.floor(x);};
+  const colors={opt:'#3F5B4A',base:'#9A6A18',pess:'#B23A2E'};
+  const paths=cf.scenarios.map((sc,si)=>{
+    let d='';
+    for(let h=0;h<=96;h+=1.5){
+      const g1=Math.exp(-Math.pow(h-sc.peak,2)/(2*Math.pow(Math.max(3.5,sc.dur/3.2),2)));
+      const g2=0.42*Math.exp(-Math.pow(h-(sc.peak+sc.dur*0.5),2)/(2*Math.pow(Math.max(4,sc.dur/2.4),2)));
+      const n=0.86+0.28*rnd(si*17+h*3.7);
+      let v=sc.lv*(0.9*g1+0.38*g2)*n;
+      v=clamp(v,1.5,100);
+      d+=(h===0?'M':'L')+xs(h).toFixed(1)+' '+ys(v).toFixed(1)+' ';
+    }
+    return {d,c:colors[sc.key],sc};
+  });
+  const grid=[0,6,12,24,48,72,96].map(h=>
+    `<line x1="${xs(h)}" y1="${ys(100)}" x2="${xs(h)}" y2="${ys(0)}" stroke="#CEC4B0" stroke-width="1" stroke-dasharray="${h%24===0?'0':'3 4'}"/>
+     <text x="${xs(h)}" y="${H-10}" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10" fill="#7A8089">${h}h</text>`).join('');
+  const lines=paths.map(p=>`<path d="${p.d}" fill="none" stroke="${p.c}" stroke-width="${p.sc.key==='base'?2.2:1.5}" stroke-linejoin="round" opacity="${p.sc.key==='base'?1:.75}"/>`).join('');
+  const yl=[100,50].map(v=>`<line x1="${xs(0)}" y1="${ys(v)}" x2="${xs(96)}" y2="${ys(v)}" stroke="#CEC4B0" stroke-width="1" stroke-dasharray="1 5"/>
+     <text x="${xs(0)-6}" y="${ys(v)+3}" text-anchor="end" font-family="ui-monospace,monospace" font-size="9" fill="#9A958C">${v}</text>`).join('');
+  const b=cf.scenarios[1];
+  const peak=`<line x1="${xs(b.peak)}" y1="${ys(0)}" x2="${xs(b.peak)}" y2="${ys(b.lv)}" stroke="#B23A2E" stroke-width="1" stroke-dasharray="2 4"/>
+    <circle cx="${xs(b.peak)}" cy="${ys(b.lv)}" r="3.6" fill="#B23A2E"/>
+    <text x="${xs(b.peak)+7}" y="${ys(b.lv)-8}" font-family="ui-monospace,monospace" font-size="10" fill="#B23A2E">峰值基准 ${b.peak}h · ${b.lv}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="72 小时议题热度推演">${yl}${grid}${lines}${peak}</svg>`;
+}
+function renderSandtable(cf){
+  $('#scen').innerHTML=cf.scenarios.map(s=>
+    `<div class="sc ${s.key}"><div class="nm">${esc(s.nm)}</div>
+      <div class="lv">${s.lv}<small> / 100</small></div>
+      <div class="meta"><div>峰值 <b>T+${s.peak}h</b></div><div>持续 <b>${s.dur}h</b></div><div style="margin-top:6px;color:var(--ink3)">${esc(s.note)}</div></div></div>`).join('');
+  $('#chart').innerHTML=chartSVG(cf);
+  $('#timeline').innerHTML=cf.stages.map((st,n)=>
+    `<div class="tl-row"><div class="when"><b>${esc(st.label)}</b>${esc(st.win)}</div>
+      <div class="body"><div class="ask">${esc(st.ask)}</div><ul>${st.actions.map(a=>'<li>'+esc(a)+'</li>').join('')}</ul></div></div>`).join('');
+  $('#triggers').innerHTML=cf.triggers.map(t=>`<div><b>${esc(t.k)}</b>${esc(t.t)}</div>`).join('');
+  $('#migText').innerHTML='议题不会留在原地。按你填的首发平台（<b>'+esc(cf.ev.platform)+'</b>），最可能的迁移顺序是：'+
+    cf.migration.map((p,n)=>`<b style="color:var(--ink)">${n>0?'→ ':''}${esc(p)}</b>`).join('')+
+    '。每次迁移都会改变议题焦点——从「是不是真的」到「是不是惯犯」，再到「这个行业是不是都这样」。';
+}
+
+function fmtBody(text){
+  return esc(text).replace(/【[^】]*】/g,'<span class="ph">$&</span>').replace(/\n/g,'<br>');
+}
+function renderStatement(cf,tab){
+  const st=cf.statements[tab];
+  $('#tabs').innerHTML=['A','B','C'].map(k=>{
+    const s=cf.statements[k];
+    const rec=cf.stance===k;
+    const nm=k==='A'?'澄清':'B'?'承认':'C'?'全责':'';
+    return `<button class="tab ${k===tab?'on':''}" data-tab="${k}">预案 ${k} · ${nm}${rec?'<span class="mark">推荐</span>':'<span class="mark alt">备选</span>'}</button>`;
+  }).join('');
+  $('#docMeta').innerHTML=`<span>预案 ${tab}</span><span>建议时点 · ${esc(st.meta.time)}</span><span>建议渠道 · ${esc(st.meta.channel)}</span><span>适用 · ${esc(st.meta.fit)}</span>`;
+  const body=$('#docBody');
+  body.innerHTML=fmtBody(S.draft[tab]!==undefined?S.draft[tab]:st.text);
+  $('#docSig').textContent='—— 署名与日期已含在正文内。发送前请法务过一遍，特别是自认类表述。';
+  $('#variants').innerHTML=st.variants.map(v=>
+    `<div style="border-left:2px solid var(--line2);padding:2px 0 2px 14px"><div style="font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--ink3);margin-bottom:4px">${esc(v.nm)}</div><div style="font-size:13px;line-height:1.75;color:var(--ink2)">${esc(v.text)}</div></div>`).join('');
+  $('#donts').innerHTML=st.donts.map(d=>`<div style="font-size:12.5px;color:var(--ink2);padding-left:16px;position:relative"><span style="position:absolute;left:0;color:var(--verm)">×</span>${esc(d)}</div>`).join('');
+  updateScore();
+  updatePhCount();
+  $$('#tabs .tab').forEach(b=>b.onclick=()=>{ S.draft[tab]=body.innerText; S.tab=b.dataset.tab; renderStatement(cf,S.tab); });
+}
+function updatePhCount(){
+  const t=$('#docBody').innerText||'';
+  const n=(t.match(/【[^】]*】/g)||[]).length;
+  $('#phCount').innerHTML=n?`待替换 <b>${n}</b> 处`:'无待替换占位符';
+}
+
+function renderScorePanel(res,cf){
+  const dims=res.dims;
+  $('#scorePanel').innerHTML=`
+    <div class="aside-card" style="position:relative">
+      <div class="meter-label">RESPONSE QUALITY · 回应质量</div>
+      <div class="num" style="margin-top:4px">${res.total}<span style="font-size:14px;color:var(--ink3)"> / 100</span></div>
+      <div style="font-size:11.5px;color:var(--ink3);margin-top:2px">预案 ${cf.stance===S.tab?'（推荐案）':'（备选案）'} · 实时重算</div>
+      <div class="bars">${dims.map(d=>{
+        const cls=d.v<=2?'low':'';
+        return `<div class="bar-row"><span>${d.k}</span><div class="bar-track"><i class="bar-fill ${cls}" style="width:${d.v/20*100}%"></i></div><span class="bar-num">${d.v}</span></div>`;
+      }).join('')}</div>
+      ${res.capped?`<div class="capwarn">触发封顶规则：有维度 ≤ 2 分（最低 ${res.min} 分）。无论其它维度多高，总分封顶 70——公众只要抓住一个漏洞，整篇作废。</div>`:''}
+      <div class="risks">${res.risks.map(r=>`<div class="risk ${r.on?'on':''}"><i class="lamp"></i><div><b>${r.k}</b><span class="ev">${esc(r.ev)}</span></div></div>`).join('')}</div>
+    </div>`;
+}
+function updateScore(){
+  if(!S.cf) return;
+  const t=$('#docBody').innerText||'';
+  const res=scoreText(t,S.cf.ev,S.cf);
+  S.res=res;
+  renderScorePanel(res,S.cf);
+  updatePhCount();
+}
+
+const RT=[
+  {nm:'受害者视角',ps:'THE VICTIM',qs:[
+    '这份稿子在暗示「我也有责任」吗？','他把我当成一个人，还是一个 case？','我受到的具体伤害，被写进任何一个句子了吗？',
+    '补偿是我能自己算出来的数字，还是「依法依规妥善处理」？','公司里有没有一个我能直接找到的人？','如果我拒绝接受，下一句他们会说什么？']},
+  {nm:'律师视角',ps:'THE LAWYER',qs:[
+    '哪一句可以被当作责任自认？','「已核实」「确认」这类词有没有超出事实边界？','承诺的赔偿是否超出公司已授权的范围？',
+    '是否披露了可识别个人信息？','涉及监管义务的表述，是否与已提交的报告一致？','这份稿子如果被对方在庭审中出示，哪段最危险？']},
+  {nm:'竞品 / 自媒体视角',ps:'THE ATTACKER',qs:[
+    '哪一句可以单独截图，配一个反转的标题？','有没有「个别」「部分」「但是」这类可攻击的词？','这份回应慢了几小时，够不够写成「心虚」？',
+    '稿子里的数字，有没有前后矛盾的地方？','能不能把它和行业旧闻拼成一个「都是这样」的叙事？','如果我明天放一段新视频，这份稿子哪句会立刻失效？']}
+];
+function renderRedteam(cf){
+  $('#redteam').innerHTML=RT.map(r=>
+    `<div class="rt"><div class="hd"><span class="nm">${r.nm}</span><span class="ps">${r.ps}</span></div><ol>${r.qs.map(q=>'<li>'+esc(q)+'</li>').join('')}</ol></div>`).join('');
+  const extra=[
+    {q:'为什么是现在才回应？',a:`首发在 ${cf.ev.when||'—'}，你计划的首次回应是「${(FIELDS[3].items.find(x=>x.k==='responseHours').opts.find(o=>o[1]===cf.ev.responseHours)||['—'])[0]}」。这中间的每一个小时，记者都会问你去了哪里。`},
+    {q:'这是第几次了？',a:cf.ev.history==='无'?'检索结果必须干净——发布前自己去搜一遍裁判文书网、黑猫投诉、地方监管公告。':'有历史记录，不要试图回避。主动给出时间线与当时的整改结论，比被检索出来强十倍。'},
+    {q:'涉事的是你们自己，还是加盟商 / 供应商？',a:cf.ev.subject==='加盟商或供应商'?'责任链条越长，越容易变成「品牌收钱、加盟商背锅」。品牌方必须先把管理责任认下来。':'直营主体的好处是责任清晰，坏处是没有缓冲——任何外溢都由品牌独自承担。'}
+  ];
+  $('#rtExtra').innerHTML=extra.map((e,n)=>
+    `<div class="qa-item"><div class="q" style="font-family:var(--mono);font-size:12px;color:var(--verm)">R${n+1}</div><div><div class="q">${esc(e.q)}</div><div class="a">${esc(e.a)}</div></div></div>`).join('');
+}
+
+function renderScoreSection(cf){
+  const rows=['A','B','C'].map(k=>{
+    const t=k===S.tab?($('#docBody').innerText||cf.statements[k].text):cf.statements[k].text;
+    const r=scoreText(t,cf.ev,cf);
+    const rec=cf.stance===k;
+    const nm=k==='A'?'澄清':k==='B'?'承认':'C'?'全责':'';
+    const lights=r.risks.filter(x=>x.on).length;
+    return `<div class="arch-row" style="grid-template-columns:26px 1fr 92px 78px 84px">
+      <span class="ix">${k}</span>
+      <span class="nm">预案 ${k} · ${nm}${rec?' · 推荐':''}<small>${esc(cf.statements[k].meta.time)} / ${esc(cf.statements[k].meta.channel)}</small></span>
+      <span class="scre">${r.total}<small> /100</small></span>
+      <span style="font-family:var(--mono);font-size:11px;color:${lights?'var(--verm)':'var(--moss)'}">${lights} 个红灯</span>
+      ${k===S.tab?'<span style="font-family:var(--mono);font-size:10px;color:var(--ink3)">当前编辑</span>':`<button class="linkbtn" data-jump="${k}">查看该案</button>`}
+    </div>`;
+  }).join('');
+  $('#scoreOverview').innerHTML=`<div style="display:grid;gap:10px">${rows}</div>
+    <div style="margin-top:26px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px">${['法律自认','截图断章','二次伤害','合规遗漏'].map((k,n)=>{
+      const on=S.res?S.res.risks[n].on:false;
+      return `<div style="border:1px solid ${on?'rgba(178,58,46,.5)':'var(--line)'};background:${on?'rgba(178,58,46,.06)':'rgba(255,255,255,.35)'};padding:14px"><div style="font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;color:var(--ink3)">RISK 0${n+1}</div><div style="font-family:var(--serif);font-size:15px;margin:6px 0">${k}</div><div style="font-size:11.5px;color:${on?'var(--verm)':'var(--ink3)'}">${on?'已触发':'未触发'}</div></div>`;
+    }).join('')}</div>`;
+  $$('#scoreOverview [data-jump]').forEach(b=>b.onclick=()=>{ S.draft[S.tab]=$('#docBody').innerText; S.tab=b.dataset.jump; goto('statement'); renderStatement(S.cf,S.tab); });
+  renderSentDiag(cf);
+}
+function renderSentDiag(cf){
+  const t=$('#docBody').innerText||'';
+  const parts=t.split(/[。；\n]+/).map(s=>s.trim()).filter(s=>s.length>3);
+  $('#sentDiag').innerHTML=parts.map(s=>{
+    const tags=[];
+    if(RE.digit.test(s))tags.push(['有数字','m']);
+    if(RE.commit.test(s))tags.push(['有时限','m']);
+    if(RE.vague.test(s)){const m=s.match(RE.vague)[0];tags.push(['空话：'+m,'v']);}
+    if(RE.deflect.test(s)){const m=s.match(RE.deflect)[0];tags.push(['推责：'+m,'v']);}
+    if(RE.hedge.test(s)){const m=s.match(RE.hedge)[0];tags.push(['转折：'+m,'a']);}
+    if(RE.selfIncrim.test(s)){const m=s.match(RE.selfIncrim)[0];tags.push(['自认：'+m,'v']);}
+    if(RE.emptyApology.test(s)){const m=s.match(RE.emptyApology)[0];tags.push(['套话：'+m,'a']);}
+    const bad=tags.some(x=>x[1]!=='m');
+    return `<div style="display:grid;grid-template-columns:1fr 150px;gap:14px;border-left:2px solid ${bad?'var(--verm)':'var(--moss)'};padding:8px 0 8px 13px;background:linear-gradient(90deg,${bad?'rgba(178,58,46,.05)':'rgba(63,91,74,.045)'},transparent)">
+      <div style="font-family:var(--serif);font-size:14px;line-height:1.7">${esc(s)}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px;align-content:start">${tags.map(x=>`<span style="font-family:var(--mono);font-size:9.5px;padding:1px 6px;border:1px solid ${x[1]==='v'?'rgba(178,58,46,.5)':x[1]==='m'?'rgba(63,91,74,.5)':'rgba(154,106,24,.5)'};color:${x[1]==='v'?'var(--verm)':x[1]==='m'?'var(--moss)':'var(--amber)'}">${esc(x[0])}</span>`).join('')||'<span style="font-family:var(--mono);font-size:9.5px;color:var(--ink3)">无标记</span>'}</div>
+    </div>`;
+  }).join('');
+}
+
+/* =========================================================
+   归档
+   ========================================================= */
+const KEY='cst_cases_v1';
+function loadCases(){ try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return []} }
+function saveCase(){
+  if(!S.cf) return;
+  const list=loadCases();
+  const t=$('#docBody')?($('#docBody').innerText||''):S.cf.statements[S.cf.stance].text;
+  const r=scoreText(t,S.cf.ev,S.cf);
+  const rec={id:S.cf.id,company:S.cf.ev.company||'未命名',desc:S.cf.ev.desc||'',type:S.cf.typeLabel,level:S.cf.level,
+    stance:S.cf.stance,score:r.total,lights:r.risks.filter(x=>x.on).length,peak:S.cf.peakHour,
+    saved:new Date().toISOString().slice(0,16).replace('T',' '),ev:S.cf.ev};
+  const ix=list.findIndex(x=>x.id===rec.id);
+  if(ix>=0) list[ix]=rec; else list.unshift(rec);
+  localStorage.setItem(KEY,JSON.stringify(list.slice(0,30)));
+  renderArchive();
+  toast('已存入案例库 · '+rec.id);
+}
+function renderArchive(){
+  const list=loadCases();
+  if(!list.length){
+    $('#archList').innerHTML='<div class="arch-empty">还没有存档案例。<br>完成一次推演后，在结果页点「存入案例库」。</div>';
+    return;
+  }
+  $('#archList').innerHTML=list.map((c,n)=>
+    `<div class="arch-row"><span class="ix">${String(n+1).padStart(2,'0')}</span>
+      <span class="nm">${esc(c.company)} · ${esc(c.type)}<small>${esc(c.id)} · ${esc(c.saved)}</small></span>
+      <span style="font-family:var(--mono);font-size:10.5px;color:var(--ink3)">归因 ${esc(c.level)}<br>姿态 ${esc(c.stance)}</span>
+      <span class="sc">${c.score}<small>/100</small></span>
+      <span><button class="linkbtn" data-load="${esc(c.id)}">重开</button></span></div>`).join('')
+    +`<div style="margin-top:10px;font-size:11.5px;color:var(--ink3)">共 ${list.length} 份。数据存于本机浏览器，不上传。</div>`;
+  $$('#archList [data-load]').forEach(b=>b.onclick=()=>{
+    const c=loadCases().find(x=>x.id===b.dataset.load); if(!c) return;
+    S.ev=c.ev; fillForm(c.ev); $('#caseId').textContent=c.id; $('#caseName').textContent=(c.ev.company||'未命名')+' · 待命名事件';
+    updateReadiness(); run(true);
+  });
+}
+function toast(msg){
+  const d=document.createElement('div');
+  d.textContent=msg;
+  d.style.cssText='position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:#14161A;color:#F2EDE3;padding:10px 20px;font-size:12.5px;letter-spacing:.06em;z-index:200;border-radius:2px;box-shadow:0 8px 30px rgba(0,0,0,.25)';
+  document.body.appendChild(d);
+  setTimeout(()=>{d.style.transition='opacity .4s';d.style.opacity=0;setTimeout(()=>d.remove(),400)},1600);
+}
+
+/* =========================================================
+   主流程
+   ========================================================= */
+function goto(name){
+  $$('section[data-sec]').forEach(s=>{ s.hidden = s.dataset.sec!==name; });
+  $$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===name));
+  window.scrollTo({top:0,behavior:'instant'});
+  if(name==='score'&&S.cf) renderScoreSection(S.cf);
+  if(name==='archive') renderArchive();
+}
+function unlock(){
+  $$('#nav button').forEach(b=>b.classList.remove('locked'));
+}
+function railUpdate(cf){
+  $('#railStatus').innerHTML=`<div><span class="tag">状态</span><b>已推演</b></div>
+    <div><span class="tag">归因</span>${cf.level} · ${cf.pts} 分</div>
+    <div><span class="tag">姿态</span>${cf.stance} · ${cf.stance==='A'?'澄清':cf.stance==='B'?'承认':'全责'}</div>
+    <div><span class="tag">峰值</span>T+${cf.peakHour}h / ${cf.intensity}</div>`;
+  $('#caseState').textContent=cf.typeLabel+' · 归因'+cf.level;
+}
+
+const STEPS=[
+ ['PARSE','读取接警单','解析字段，校验必填完整度'],
+ ['CLASSIFY','匹配危机类型 · SCCT 三分类','受害者型 / 意外型 / 可预防型'],
+ ['SCORE','计算责任归因档位','主观过错 + 历史 + 监管 + 主体'],
+ ['MAP','生成利益相关方地图','按此刻发声权重排序'],
+ ['SIM','推演 72 小时演化','三档情景 · 平台迁移 · 二次引爆'],
+ ['WRITE','生成三套回应话术','A 澄清 / B 承认 / C 全责'],
+ ['RED','红队压测','受害者 / 律师 / 竞品 三视角'],
+ ['GRADE','评分与风险红灯','五维质量分 + 四项风险']
+];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+async function run(fromArchive){
+  const ev=fromArchive?S.ev:readForm();
+  const miss=FIELDS.flatMap(f=>f.items).filter(x=>x.req&&!ev[x.k]);
+  if(miss.length){
+    toast('还缺 '+miss.length+' 项必填：'+miss[0].label);
+    const el=$('[data-k="'+miss[0].k+'"]');
+    if(el){el.focus();el.scrollIntoView({behavior:'smooth',block:'center'});}
+    return;
+  }
+  if(!fromArchive) $('#caseId').textContent=newCaseId();
+  const cf=analyze(ev); S.cf=cf; S.draft={}; S.dirty={}; S.tab=cf.stance;
+  const shownId=$('#caseId').textContent;
+  $('#caseName').textContent=(ev.company||'未命名')+' · '+(cf.typeLabel);
+  $('#agentCase').textContent=shownId;
+
+  const layer=$('#agentLayer'), log=$('#agentLog');
+  layer.hidden=false; log.innerHTML=''; $('#agentProg').style.width='0%';
+  const details=[
+    `${FIELDS.flatMap(f=>f.items).length} 组字段 / 必填 ${FIELDS.flatMap(f=>f.items).filter(x=>x.req).length} 项 → ${readiness().pct}%`,
+    `判定：${cf.typeLabel}（主观过错：${ev.fault}）`,
+    `归因 ${cf.pts} 分 → ${cf.level}档 → 推荐姿态 ${cf.stance}`,
+    `${cf.stakeholders.length} 个相关方 · 最高权重：${cf.stakeholders[0].nm}`,
+    `峰值 T+${cf.peakHour}h · 悲观情景热度 ${cf.scenarios[2].lv}`,
+    `生成 A/B/C · 待替换占位符 ${(cf.statements[cf.stance].text.match(/【[^】]*】/g)||[]).length} 处`,
+    `18 条标准质疑 + 3 条专属追问`,
+    `推荐案 ${scoreText(cf.statements[cf.stance].text,ev,cf).total}/100`
+  ];
+  const t0=Date.now();
+  for(let n=0;n<STEPS.length;n++){
+    await sleep(n===0?180:300);
+    const el=document.createElement('div');
+    el.className='ln';
+    el.innerHTML=`<span class="ts">+${((Date.now()-t0)/1000).toFixed(1)}s</span><span class="tx"><em>${STEPS[n][1]}</em> — ${STEPS[n][2]}</span>`;
+    log.appendChild(el);
+    const sub=document.createElement('div');
+    sub.className='ln';
+    sub.innerHTML=`<span class="ts"></span><span class="tx done">✓ ${details[n]}</span>`;
+    log.appendChild(sub);
+    $('#agentProg').style.width=((n+1)/STEPS.length*100)+'%';
+    $('#agentStep').textContent=STEPS[n][0];
+  }
+  await sleep(420);
+  layer.hidden=true;
+
+  renderDiagnosis(cf);
+  renderSandtable(cf);
+  renderStatement(cf,S.tab);
+  renderRedteam(cf);
+  S.res=scoreText($('#docBody').innerText,ev,cf);
+  railUpdate(cf);
+  unlock();
+  goto('diagnosis');
+}
+
+/* ---------- 导出 ---------- */
+function exportPDF(){
+  const st=S.cf?S.cf.statements[S.tab]:null;
+  if(!st){toast('先完成一次推演');return;}
+  document.title=S.cf.id+' · '+(S.cf.ev.company||'')+' 危机预案';
+  toast('打印对话框中选「另存为 PDF」');
+  setTimeout(()=>window.print(),350);
+}
+
+/* ---------- 事件绑定 ---------- */
+function bind(){
+  $$('#nav button').forEach(b=>b.onclick=()=>{
+    if(b.classList.contains('locked')){toast('先完成一次推演');return;}
+    if(S.cf&&S.tab&&$('#docBody')) S.draft[S.tab]=$('#docBody').innerText;
+    goto(b.dataset.go);
+  });
+  $('#runBtn').onclick=()=>run(false);
+  bindPresets();
+  let tm=null;
+  $('#docBody').addEventListener('input',()=>{
+    if(!S.cf) return;
+    S.draft[S.tab]=$('#docBody').innerText;
+    clearTimeout(tm); tm=setTimeout(updateScore,160);
+  });
+  $('#copyBtn').onclick=async()=>{
+    const t=$('#docBody').innerText;
+    try{await navigator.clipboard.writeText(t);toast('已复制全文');}
+    catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('已复制全文');}
+  };
+  $('#resetBtn').onclick=()=>{ if(!S.cf)return; S.draft[S.tab]=S.cf.statements[S.tab].text; renderStatement(S.cf,S.tab); toast('已恢复模板'); };
+  $('#phBtn').onclick=()=>{
+    const n=(($('#docBody').innerText||'').match(/【[^】]*】/g)||[]).length;
+    toast(n?`共 ${n} 处待替换，已用红色标出`:'没有待替换占位符');
+    $$('#docBody .ph').forEach(e=>{e.style.transition='background .3s';e.style.background='rgba(178,58,46,.3)';setTimeout(()=>e.style.background='',700)});
+  };
+  // casebar actions
+  const bar=$('.casebar');
+  const b1=document.createElement('button'); b1.className='btn sm ghost'; b1.textContent='存入案例库'; b1.style.cssText='padding:5px 12px;font-size:11px;letter-spacing:.08em';
+  b1.onclick=saveCase;
+  const b2=document.createElement('button'); b2.className='btn sm ghost'; b2.textContent='导出 PDF'; b2.style.cssText='padding:5px 12px;font-size:11px;letter-spacing:.08em';
+  b2.onclick=exportPDF;
+  bar.appendChild(b1); bar.appendChild(b2);
+}
+
+/* ---------- init ---------- */
+(function init(){
+  renderForm();
+  const d=new Date(), p=n=>String(n).padStart(2,'0');
+  $('#clock').textContent=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+  $('#caseId').textContent=newCaseId();
+  updateReadiness();
+  bind();
+  goto('intake');
+  renderArchive();
+})();
+</script>
+<script>
+/* =========================================================
+   v2 模块：大模型接入 / 桌面推演 / 付费授权
+   ========================================================= */
+'use strict';
+const LS={
+  get(k,d){try{const v=localStorage.getItem('cst_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem('cst_'+k,JSON.stringify(v))}catch(e){}}
+};
+const TRIAL_DAYS=14;
+let _ts=LS.get('trial_start',null);
+if(!_ts){_ts=Date.now();LS.set('trial_start',_ts)}
+const LIC={
+  token:LS.get('token',null),
+  plan:'free',
+  runs:LS.get('runs',0),
+  trialStart:_ts,
+  get trialLeft(){
+    const el=(Date.now()-this.trialStart)/864e5;
+    return Math.max(0,Math.ceil(TRIAL_DAYS-el));
+  },
+  get trialOn(){return !this.token&&this.trialLeft>0},
+  get isPro(){return this.plan==='pro'||this.plan==='pro_m'||this.plan==='team'||this.plan==='single'||this.trialOn}
+};
+const FREE_RUNS=3;
+
+/* ---------- 后端 ---------- */
+async function api(path,opt={}){
+  const r=await fetch(path,{...opt,headers:{'content-type':'application/json',...(opt.headers||{})}});
+  const j=await r.json().catch(()=>({ok:false,error:'bad_json'}));
+  return j;
+}
+async function verifyLicence(){
+  if(!LIC.token){LIC.plan='free';return}
+  try{
+    const j=await api('/api/licence/verify?t='+encodeURIComponent(LIC.token));
+    LIC.plan=j.ok&&j.valid?j.plan:'free';
+    if(j.ok&&j.valid){LIC.exp=j.exp;LIC.email=j.email}
+  }catch(e){LIC.plan='offline'}
+  paintLicence();
+}
+function paintLicence(){
+  const st=$('#licState'); if(!st) return;
+  if(LIC.token&&LIC.isPro){
+    const nm={pro_m:'专业版 · 月付',pro:'专业版 · 年付',team:'团队版',single:'单次急救包'}[LIC.plan]||'已授权';
+    st.innerHTML=`<b style="color:var(--moss)">${nm}</b>　有效期至 ${LIC.exp||'—'}　${LIC.email?('· '+LIC.email):''}<br>可无限次推演、导出 PDF、使用案例库与桌面推演。`;
+  }else if(LIC.trialOn){
+    st.innerHTML=`<b style="color:var(--moss)">试用中 · 还剩 ${LIC.trialLeft} 天</b><br>试用期内功能全开，不需要绑卡。到期后回到免费版（3 次推演）。`;
+  }else{
+    st.innerHTML=`当前为免费版，已用 ${LIC.runs} / ${FREE_RUNS} 次推演。`;
+  }
+  const badge=$('#caseState');
+  if(badge&&LIC.isPro) badge.textContent='专业版';
+}
+
+/* ---------- 付费墙 ---------- */
+function gateRun(){
+  if(LIC.isPro) return true;
+  if(LIC.trialOn) return true;
+  if(LIC.runs>=FREE_RUNS){
+    toastP('免费额度已用完（'+FREE_RUNS+' 次）。付费后可无限推演。');
+    setTimeout(()=>goto('account'),700);
+    return false;
+  }
+  LIC.runs++;LS.set('runs',LIC.runs);paintLicence();
+  return true;
+}
+function gatePro(what){
+  if(LIC.isPro) return true;
+  toastP(what+' 属于付费功能。');
+  setTimeout(()=>goto('account'),700);
+  return false;
+}
+function toastP(msg){
+  const d=document.createElement('div');
+  d.textContent=msg;
+  d.style.cssText='position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:#14161A;color:#F2EDE3;padding:10px 20px;font-size:12.5px;letter-spacing:.06em;z-index:300;border-radius:2px;box-shadow:0 8px 30px rgba(0,0,0,.25)';
+  document.body.appendChild(d);setTimeout(()=>{d.style.transition='opacity .4s';d.style.opacity=0;setTimeout(()=>d.remove(),400)},1900);
+}
+
+/* ---------- 大模型 ---------- */
+const LLM={
+  mode:LS.get('llm_mode','template'),
+  base:LS.get('llm_base','https://api.deepseek.com/v1'),
+  key:LS.get('llm_key',''),
+  model:LS.get('llm_model','deepseek-chat')
+};
+function llmSystem(){
+  return `你是企业危机传播顾问，遵循情境危机传播理论（SCCT）。只输出声明正文，不要解释、不要 markdown、不要引号包裹。
+硬约束：
+1. 主语必须是「我们」，禁止把责任外推给员工/门店/供应商/系统；
+2. 必须有至少三个具体数字或时限（数量、金额、小时、天）；
+3. 禁止出现：举一反三、加强管理、高度重视、绝不姑息、给您带来不便、敬请谅解、个别；
+4. 每个【】占位符必须保留，不得自行编造事实；
+5. 不加「但是」「不过」这类转折结构。`;
+}
+async function llmCall(stage,payload){
+  if(LLM.mode==='template') throw new Error('template');
+  const messages=[
+    {role:'system',content:llmSystem()},
+    {role:'user',content:payload}
+  ];
+  if(LLM.mode==='direct'){
+    if(!LLM.key) throw new Error('未配置 API Key');
+    const r=await fetch(LLM.base.replace(/\/$/,'')+'/chat/completions',{
+      method:'POST',
+      headers:{'content-type':'application/json','authorization':'Bearer '+LLM.key},
+      body:JSON.stringify({model:LLM.model,messages,temperature:.5})
+    });
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const j=await r.json();
+    return j.choices?.[0]?.message?.content?.trim()||'';
+  }
+  const j=await api('/api/llm',{method:'POST',body:JSON.stringify({stage,messages,token:LIC.token})});
+  if(!j.ok) throw new Error(j.error||'proxy_failed');
+  return j.text;
+}
+async function aiRewrite(){
+  if(!S.cf){toastP('先完成一次推演');return}
+  if(LLM.mode==='template'){openLLM();return}
+  const btn=$('#aiBtn'); const old=btn.textContent; btn.disabled=true; btn.textContent='生成中…';
+  try{
+    const ev=S.cf.ev;
+    const facts=`公司：${ev.company}；事件：${ev.desc}；首发：${ev.when} ${ev.platform}；主观过错：${ev.fault}；历史：${ev.history}；监管：${ev.regulator}；涉事主体：${ev.subject}；受害者：${ev.victims}；对接人：${ev.contact||'待定'}；日期：${$('#clock').textContent}。`;
+    const prompt=`按预案 ${S.tab}（${S.cf.statements[S.tab].meta.fit}）改写下面这份声明。保留全部事实与【】占位符，只优化责任表达、共情与行动具体性，长度控制在原文 ±15%。\n\n${facts}\n\n原文：\n${$('#docBody').innerText}`;
+    const out=await llmCall('rewrite',prompt);
+    if(!out) throw new Error('空响应');
+    S.cf.statements[S.tab].text=out; S.draft[S.tab]=out;
+    renderStatement(S.cf,S.tab);
+    toastP('已由模型改写，右侧分数已重算');
+  }catch(e){
+    toastP('模型调用失败：'+e.message+'（已保留模板稿）');
+  }finally{btn.disabled=false;btn.textContent=old}
+}
+function openLLM(){
+  $('#llmMask').hidden=false;
+  $$('#llmMode button').forEach(b=>b.classList.toggle('on',b.dataset.m===LLM.mode));
+  paintLLMMode();
+  $('#llmBase').value=LLM.base;$('#llmKey').value=LLM.key;$('#llmModel').value=LLM.model;
+}
+function paintLLMMode(){
+  $('#llmDirect').hidden=LLM.mode!=='direct';
+  $('#llmProxy').hidden=LLM.mode!=='proxy';
+  $('#llmTemplate').hidden=LLM.mode!=='template';
+}
+
+/* ---------- 桌面推演 ---------- */
+const CP=[
+  {t:'T+0',label:'爆发',task:'指定唯一发言人，锁定三条可公开事实。禁止在此时给出任何原因判断。'},
+  {t:'T+15m',label:'第一反应',task:'开通受害者直通专线，并完成第一次一对一联系。此时不允许发公开声明。'},
+  {t:'T+30m',label:'首发',task:'发出第一份声明：只讲事实、态度、已做的第一件事。检查是否含「个别」「但是」。'},
+  {t:'T+60m',label:'定性',task:'给出因果解释，把单次事故与系统性问题切开（或明确承认是系统性的）。'},
+  {t:'T+90m',label:'追责',task:'公布补偿方案与责任人处理。补偿必须能被受害者自己算出来。'},
+  {t:'T+120m',label:'结构',task:'公布整改时间表与第三方监督机制，完成从「我错了」到「我改了什么」的转向。'}
+];
+const INJECT=[
+  {at:30,lb:'威胁注入 01',tx:'一位自称前员工的人在脉脉发帖，称「这个问题三个月前就上报过，被压下来了」。',q:'你的第一份声明里，有没有一句话会被这条帖子直接推翻？'},
+  {at:60,lb:'威胁注入 02',tx:'首发账号放出一段 12 秒新视频，画面中出现了你声明里没有提到的细节。',q:'你现在需要更正，还是补充？更正的代价你算过吗？'},
+  {at:90,lb:'威胁注入 03',tx:'一家财经媒体致电，说接到了「监管已立案」的消息，要求你 30 分钟内回应。',q:'你有没有被授权在电话里确认这件事？没有的话，标准回答是什么？'}
+];
+const D={running:false,left:7200,timer:null,idx:-1,log:[],injected:[]};
+function fmt(s){const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return [h,m,x].map(n=>String(n).padStart(2,'0')).join(':')}
+function paintDrill(){
+  const c=$('#drillClock'); if(!c) return;
+  c.innerHTML=`<small id="drillPhase">${D.running?'推演中':(D.left===7200?'未开始':'已暂停')}</small>${fmt(D.left)}`;
+  c.classList.toggle('warn',D.left<=1800&&D.left>0);
+  const el=(7200-D.left)/1200;
+  const now=Math.min(5,Math.floor(el));
+  $('#drillCps').innerHTML=CP.map((c,n)=>{
+    const st=n<now?'done':n===now?'now':'';
+    const done=D.log.find(x=>x.n===n);
+    return `<div class="cp ${st}"><div class="t"><b>${c.label}</b>${c.t}</div>
+      <div class="tk">${esc(c.task)}${done?`<div style="margin-top:5px;font-size:11.5px;color:var(--moss)">✓ 已确认 · ${esc(done.note||'执行')}</div>`:''}</div>
+      <div class="act">${n===now&&D.running?`<button class="btn sm ghost" data-cp="${n}">标记已完成</button>`:''}</div></div>`;
+  }).join('');
+  $$('#drillCps [data-cp]').forEach(b=>b.onclick=()=>{
+    const n=+b.dataset.cp; D.log.push({n,note:'节点 '+CP[n].label+' 已执行'}); paintDrill(); checkInject();
+  });
+  const inj=[...INJECT].filter(x=>(7200-D.left)/60>=x.at&&!D.injected.includes(x.at));
+  if(inj.length&&D.running){D.injected.push(inj[0].at);showInject(inj[0])}
+}
+function showInject(x){
+  $('#drillInject').innerHTML=`<div class="inject"><div class="lb">${esc(x.lb)} · 强制重判</div><div class="tx">${esc(x.tx)}</div><div class="q">${esc(x.q)}</div></div>`;
+}
+function checkInject(){
+  const inj=[...INJECT].filter(x=>(7200-D.left)/60>=x.at&&!D.injected.includes(x.at));
+  if(inj.length&&D.running){D.injected.push(inj[0].at);showInject(inj[0])}
+}
+function drillStart(){
+  if(D.timer) clearInterval(D.timer);
+  D.running=true;
+  D.timer=setInterval(()=>{
+    if(!D.running) return;
+    D.left--;
+    if(D.left<=0){endDrill();return}
+    if(D.left%1===0) paintDrill();
+  },1000);
+  paintDrill();
+}
+function endDrill(){
+  clearInterval(D.timer);D.timer=null;D.running=false;
+  const done=D.log.length;
+  const score=Math.round(done/CP.length*70+(D.injected.length/INJECT.length)*30);
+  $('#drillResult').innerHTML=`<div class="result"><div class="note">DECISION CONSISTENCY · 决策一致性</div>
+    <div class="big">${score}<span style="font-size:14px;color:var(--ink3)"> / 100</span></div>
+    <div style="margin-top:10px;font-size:13px;line-height:1.8;color:var(--ink2)">
+      完成节点 <b>${done}/${CP.length}</b>　遭遇注入 <b>${D.injected.length}/${INJECT.length}</b><br>
+      ${score>=85?'节奏在你的控制里。建议把这份流程固化成 SOP，下次直接用。':score>=60?'节点完成度尚可，但有注入没被处理——现实中最致命的就是这个空档。':'决策链条断了。危机里没有「等一等再决定」，只有「换一个更小的决定先做」。'}
+    </div></div>`;
+  $('#drillInject').innerHTML='';
+}
+function drillReset(){
+  clearInterval(D.timer);D.timer=null;D.running=false;D.left=7200;D.log=[];D.injected=[];
+  $('#drillResult').innerHTML='';$('#drillInject').innerHTML='';paintDrill();
+}
+
+/* ---------- 付费流程 ---------- */
+let PLANS=[];
+async function loadPlans(){
+  try{const j=await api('/api/config');if(j.ok){PLANS=j.plans;window.__PAY=j.pay}}catch(e){}
+  if(!PLANS.length) PLANS=[
+    {id:'free',nm:'免费版',pp:'0',unit:'永久',items:['推演 3 次','三套话术与评分','不可导出 PDF'],cta:'当前可用'},
+    {id:'single',nm:'单次急救',pp:'299',unit:'/ 次',items:['1 份事件预案','1 次导出 PDF','有效期 30 天','遇到事再来买'],cta:'买一次'},
+    {id:'pro_m',nm:'专业版 · 月付',pp:'199',unit:'/ 月',items:['无限次推演','PDF 导出与归档','案例库 + 桌面推演','随时可停'],cta:'按月订阅'},
+    {id:'pro',nm:'专业版 · 年付',pp:'1,980',unit:'/ 年',hot:1,was:'2,388',items:['含月付全部','折合 165 元 / 月','省 408 元','优先响应'],cta:'按年订阅'},
+    {id:'team',nm:'团队版',pp:'9,800',unit:'/ 年 · 5 席',items:['含年付全部','5 个授权席位','共享案例库','季度复盘会'],cta:'购买团队版'}
+  ];
+  paintPlans();
+}
+function paintPlans(){
+  const host=$('#plans'); if(!host) return;
+  host.innerHTML=PLANS.map(p=>`<div class="plan ${p.hot?'hot':''}">${p.hot?'<span class="badge">推荐</span>':''}
+    <div class="pn">${esc(p.id.toUpperCase())}</div>
+    <div class="pp">¥${esc(p.pp)}<small>${esc(p.unit||'')}</small>${p.was?'<span class="was">¥'+esc(p.was)+'</span>':''}</div>
+    <ul>${p.items.map(i=>'<li>'+esc(i)+'</li>').join('')}</ul>
+    ${p.id==='free'?'<button class="btn sm ghost" disabled>'+esc(p.cta)+'</button>':`<button class="btn sm" data-buy="${esc(p.id)}">${esc(p.cta)}</button>`}
+  </div>`).join('');
+  $$('#plans [data-buy]').forEach(b=>b.onclick=()=>buy(b.dataset.buy));
+}
+async function buy(plan){
+  const email=prompt('请填写接收授权码的邮箱（也可填手机号）');
+  if(!email) return;
+  const j=await api('/api/order',{method:'POST',body:JSON.stringify({plan,email})});
+  if(!j.ok){toastP('下单失败：'+(j.error||'未知错误'));return}
+  const pay=j.pay||{};
+  $('#payBody').innerHTML=`
+    <div class="ordbox">
+      <span class="k">订单号</span><span class="v">${esc(j.order_id)}</span><hr>
+      <span class="k">套餐 / 金额</span><span class="v">${esc(plan)} · ¥${esc(j.amount)}</span><hr>
+      <span class="k">收款方式</span><span class="v">${esc(pay.method||'对公转账')}</span><hr>
+      <span class="k">收款信息</span><span class="v" style="white-space:pre-wrap">${esc(pay.detail||'（未配置收款信息，请联系管理员）')}</span>
+      ${pay.link?`<hr><a href="${esc(pay.link)}" target="_blank" rel="noopener" style="color:var(--verm)">→ 打开在线支付页</a>`:''}
+    </div>
+    <div class="note" style="margin-top:14px">转账时请把订单号填在备注里。付款完成后点下面的按钮，管理员核销后授权码会发到你填写的邮箱。</div>
+    <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+      <button class="btn sm" id="claimBtn">我已付款，提交核销</button>
+      <button class="btn sm ghost" id="checkBtn">查询订单状态</button>
+      <span class="note" id="payMsg"></span>
+    </div>`;
+  $('#payMask').hidden=false;
+  $('#claimBtn').onclick=async()=>{
+    const r=await api('/api/order/claim',{method:'POST',body:JSON.stringify({order_id:j.order_id})});
+    $('#payMsg').textContent=r.ok?'已提交，等待核销。':'提交失败';
+  };
+  $('#checkBtn').onclick=async()=>{
+    const r=await api('/api/order?id='+encodeURIComponent(j.order_id));
+    if(!r.ok){$('#payMsg').textContent='查询失败';return}
+    if(r.status==='paid'&&r.code){
+      $('#payMsg').innerHTML='<b style="color:var(--moss)">已核销，授权码：'+esc(r.code)+'</b>';
+      $('#actCode').value=r.code;
+    }else $('#payMsg').textContent='订单状态：'+(r.status==='claimed'?'待核销':'待付款');
+  };
+}
+async function activate(){
+  const code=$('#actCode').value.trim().toUpperCase();
+  if(!code){$('#actMsg').textContent='请输入授权码';return}
+  const j=await api('/api/licence/activate',{method:'POST',body:JSON.stringify({code})});
+  if(!j.ok){$('#actMsg').textContent='激活失败：'+(j.error==='not_found'?'授权码不存在':j.error==='expired'?'授权码已过期':j.error||'未知错误');return}
+  LIC.token=j.token;LIC.plan=j.plan;LS.set('token',j.token);
+  await verifyLicence();
+  $('#actMsg').innerHTML='<b style="color:var(--moss)">激活成功</b>';
+  toastP('已激活 · '+(j.plan==='team'?'团队版':'专业版'));
+}
+
+/* ---------- 挂载 ---------- */
+(function v2init(){
+  // nav + sections
+  const nav=$('#nav');
+  nav.insertAdjacentHTML('beforeend','<button data-go="drill" class="locked"><i>08</i>演练 · 桌面推演</button><button data-go="account"><i>09</i>授权 · 付费</button>');
+  $$('#nav button').forEach(b=>{
+    if(b.dataset.go==='account') b.onclick=()=>{S.draft[S.tab]=$('#docBody')?.innerText||'';goto('account');paintLicence();};
+    else if(b.dataset.go==='drill') b.onclick=()=>{
+      if(!gatePro('桌面推演'))return;
+      S.draft[S.tab]=$('#docBody')?.innerText||'';goto('drill');paintDrill();
+    };
+    else b.onclick=()=>{
+      if(b.classList.contains('locked')){toastP('先完成一次推演');return;}
+      if(S.cf&&S.tab&&$('#docBody')) S.draft[S.tab]=$('#docBody').innerText;
+      goto(b.dataset.go);
+    };
+  });
+  // unlock 时同时放开 drill
+  const _unlock=unlock;
+  unlock=function(){
+    _unlock();
+    const d=$('#nav [data-go="drill"]');
+    if(d) d.classList.remove('locked');
+  };
+  // AI 按钮
+  const tools=$('.doc-tools');
+  if(tools){
+    const b=document.createElement('button');
+    b.className='btn sm ghost';b.id='aiBtn';b.textContent='AI 改写本稿';
+    tools.appendChild(b);b.onclick=aiRewrite;
+  }
+  // 付费墙：推演次数 + 导出 + 归档
+  $('#runBtn').onclick=()=>{ if(gateRun()) run(false); };
+  const _export=exportPDF;
+  exportPDF=function(){ if(!gatePro('导出 PDF'))return; _export(); };
+  const _save=saveCase;
+  saveCase=function(){ if(!gatePro('案例库'))return; _save(); };
+  // 顶栏按钮重挂（bind 时创建的两个按钮）
+  $$('.casebar button').forEach(btn=>{
+    if(btn.textContent.includes('导出')) btn.onclick=exportPDF;
+    if(btn.textContent.includes('存入')) btn.onclick=saveCase;
+  });
+  // drill 控件
+  $('#drillStart').onclick=()=>{ if(!D.running){D.running=true;drillStart()} };
+  $('#drillPause').onclick=()=>{ D.running=!D.running; paintDrill(); };
+  $('#drillReset').onclick=drillReset;
+  $('#drillSkip').onclick=()=>{ if(D.left>1200){D.left-=1200;paintDrill();checkInject()} else {D.left=0;endDrill()} };
+  // llm 控件
+  $('#llmClose').onclick=()=>$('#llmMask').hidden=true;
+  $('#llmMask').onclick=e=>{ if(e.target.id==='llmMask') $('#llmMask').hidden=true; };
+  $$('#llmMode button').forEach(b=>b.onclick=()=>{
+    LLM.mode=b.dataset.m;LS.set('llm_mode',LLM.mode);
+    $$('#llmMode button').forEach(x=>x.classList.toggle('on',x===b));paintLLMMode();
+  });
+  $('#llmSave').onclick=()=>{
+    LLM.base=$('#llmBase').value.trim()||LLM.base;
+    LLM.key=$('#llmKey').value.trim();
+    LLM.model=$('#llmModel').value.trim()||LLM.model;
+    LS.set('llm_base',LLM.base);LS.set('llm_key',LLM.key);LS.set('llm_model',LLM.model);
+    $('#llmMsg').textContent='已保存到本机';setTimeout(()=>{$('#llmMask').hidden=true},600);
+  };
+  $('#llmTest').onclick=async()=>{
+    $('#llmMsg').textContent='测试中…';
+    try{
+      const out=await llmCall('test','用一句话说明你现在可以工作。');
+      $('#llmMsg').textContent='连接成功：'+(out||'(空)').slice(0,40);
+    }catch(e){$('#llmMsg').textContent='失败：'+e.message}
+  };
+  // 账户
+  $('#actBtn').onclick=activate;
+  $('#payClose').onclick=()=>$('#payMask').hidden=true;
+  $('#payMask').onclick=e=>{ if(e.target.id==='payMask') $('#payMask').hidden=true; };
+  loadPlans();
+  verifyLicence();
+  // audience
+  S.aud=LS.get('aud','sme');
+  $$('#audOpts button').forEach(b=>b.onclick=()=>setAud(b.dataset.a));
+  setAud(S.aud);
+  paintTrial();
+  function paintTrial(){
+    const old=$('#trialChip'); if(old) old.remove();
+    if(!LIC.token&&LIC.trialLeft>0&&LIC.trialLeft<=TRIAL_DAYS){
+      const el=document.createElement('span');
+      el.id='trialChip';
+      el.className='trialbar'+(LIC.trialLeft<=3?' hot':'');
+      el.textContent='试用 '+LIC.trialLeft+' 天';
+      $('.casebar').insertBefore(el,$('.casebar').lastChild);
+    }
+  }
+})();
+</script>
+
+</body>
+</html>

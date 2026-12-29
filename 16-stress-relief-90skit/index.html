@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The 90-Second Kit · 高后果决策者的 90 秒神经系统重置</title>
+<style>
+:root{--bg:#101418;--panel:#1A2026;--ink:#E8E6E0;--mut:#8B949E;--line:#2A323A;--acc:#C97B4A;--acc2:#7BA8A0;--good:#5BD39E}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;line-height:1.7}
+.wrap{max-width:920px;margin:0 auto;padding:40px 22px 80px}
+.eyebrow{font-size:11px;letter-spacing:.28em;color:var(--acc);text-transform:uppercase}
+h1{font-size:30px;line-height:1.3;margin:12px 0 10px;font-weight:700}
+.lead{color:var(--mut);font-size:15px;max-width:640px}
+.rule{height:1px;background:var(--line);margin:28px 0}
+h2{font-size:17px;margin-bottom:12px}
+h2 .tag{font-size:11px;color:var(--mut);font-weight:400;margin-left:8px;letter-spacing:.08em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px 24px;margin-bottom:20px}
+.pos{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pos .cell{border:1px solid var(--line);border-radius:8px;padding:14px 16px;font-size:13.5px}
+.pos .cell b{display:block;font-size:12px;letter-spacing:.1em;margin-bottom:6px}
+.pos .no b{color:#D0705A}.pos .yes b{color:var(--good)}
+.tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.tab{font-size:12.5px;padding:7px 15px;border:1px solid var(--line);border-radius:5px;background:none;color:var(--mut);cursor:pointer}
+.tab.on{border-color:var(--acc);color:var(--acc)}
+.scene{border:1px solid var(--line);border-radius:8px;padding:18px 20px;font-size:14px}
+.scene .t{font-weight:700;font-size:15px;margin-bottom:6px}
+.scene .m{color:var(--mut);font-size:12.5px}
+/* 90s 计时器 */
+.timerbox{display:flex;gap:26px;align-items:center;flex-wrap:wrap}
+.circle{flex:0 0 190px;height:190px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;position:relative;margin:0 auto}
+.circle .phase{position:absolute;top:38px;font-size:12px;letter-spacing:.2em;color:var(--acc)}
+.circle .count{font-size:44px;font-weight:700;font-family:ui-monospace,monospace}
+.breath{width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,var(--acc) 0%,transparent 70%);opacity:.35;transition:transform 4s ease-in-out}
+.tinfo{flex:1;min-width:240px}
+.tinfo .scenet{font-weight:700;margin-bottom:6px}
+.tinfo .scenetext{font-size:14px;color:#C9CBCE;min-height:72px}
+.tbtns{margin-top:14px;display:flex;gap:10px}
+button.b{font-size:14px;padding:11px 26px;border-radius:6px;border:1px solid var(--acc);background:var(--acc);color:#14181C;font-weight:600;cursor:pointer}
+button.b.ghost{background:none;color:var(--acc)}
+button.b:disabled{opacity:.4;cursor:not-allowed}
+.sku{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.sku .s{border:1px solid var(--line);border-radius:8px;padding:16px;font-size:13.5px}
+.sku .s b{display:block;font-size:14px;margin-bottom:6px}
+.sku .s .n{font-family:ui-monospace,monospace;color:var(--acc);font-size:20px;font-weight:700}
+.price{border:1.5px solid var(--acc);border-radius:10px;padding:20px 24px;margin-bottom:20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:linear-gradient(135deg,rgba(201,123,74,.08),transparent)}
+.price .p{font-size:34px;font-weight:700;font-family:ui-monospace,monospace;color:var(--acc)}
+.price .pd{flex:1;min-width:200px;font-size:13.5px;color:var(--mut)}
+.note{font-size:12px;color:var(--mut);border-top:1px solid var(--line);padding-top:16px;line-height:1.8}
+@media(max-width:720px){.pos,.sku{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.breath{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">Nervous-System Reset · For High-Stakes Deciders</div>
+  <h1>The 90-Second Kit</h1>
+  <p class="lead">给金融、法律、医学世界里做高后果决策的人：不冥想、不打坐、不追平静——只要 90 秒，把神经系统从"战或逃"拨回"能决策"。定位：不做第二个 Calm。</p>
+
+  <div class="rule"></div>
+
+  <div class="card">
+    <h2>定位切分<span class="tag">为什么不是又一个冥想 App</span></h2>
+    <div class="pos">
+      <div class="cell no"><b>✕ 我们不做</b>泛人群冥想/睡眠市场；21 天打卡；内容订阅制；"追求平静"这种无法归因的承诺。</div>
+      <div class="cell yes"><b>✓ 我们只做</b>高后果决策场景（路演前、庭审间隙、夜班交接）；90 秒内可完成的生理重置；效果可归因（前后各测一次）。</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>三个行业场景<span class="tag">点击切换 · 同一套生理逻辑，不同语言与道具</span></h2>
+    <div class="tabs" id="tabs">
+      <button class="tab on" data-i="0">金融 · 路演前</button>
+      <button class="tab" data-i="1">法律 · 庭审休息室</button>
+      <button class="tab" data-i="2">医学 · 夜班交接</button>
+    </div>
+    <div class="scene" id="scene"></div>
+  </div>
+
+  <div class="card">
+    <h2>现在试一次 · 90 秒生理性叹息重置<span class="tag">真实可运行的交互 DEMO</span></h2>
+    <div class="timerbox">
+      <div class="circle">
+        <div class="phase" id="phase">READY</div>
+        <div style="text-align:center"><div class="breath" id="breath"></div></div>
+        <div class="count" id="count">90</div>
+      </div>
+      <div class="tinfo">
+        <div class="scenet" id="tSceneT"></div>
+        <div class="scenetext" id="tSceneX"></div>
+        <div class="tbtns">
+          <button class="b" id="btnStart">开始 90 秒</button>
+          <button class="b ghost" id="btnReset" disabled>复位</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="price">
+    <div class="p">$148<span style="font-size:13px;color:var(--mut)"> /套</span></div>
+    <div class="pd"><b style="color:var(--ink)">首批限量 300 套。</b>含：24 张场景卡（三行业各 8 张）× 物理握持件（触觉锚点）× 私有音频 feed（90 秒引导，无算法推荐）。短周期变现路径：先卖套件验证需求，再谈企业采购（律所/券商新员工培训包）。</div>
+  </div>
+
+  <div class="card">
+    <h2>数据与证据路线<span class="tag">MRT 因果模型 · 手机/手表采集</span></h2>
+    <p style="font-size:13.5px;color:#C9CBCE">产品形态 = 内容 + 轻量 AI：用手机/手表采集练习前后的心率变异性（HRV）作为生理指标，以 MRT（中介调节因果模型）验证"90 秒练习 → 生理状态改变 → 自评决策清晰度提升"的因果链。每张场景卡自带前后两次自评（0–10），数据留用户自己看——承诺可归因，是和冥想 App 最大的区别。</p>
+  </div>
+
+  <p class="note"><b>合规边界（如实声明）：</b>本产品为压力管理辅助工具，非医疗器械，不做任何诊断或治疗承诺；不采集可识别身份数据，HRV 数据留在用户设备；三行业场景文案经合规审查，不构成投资/法律/医疗建议。<br>
+  来源项目：海外减压疗愈产品定价与商业模式咨询· 本页为产品化交互 DEMO。</p>
+</div>
+
+<script>
+"use strict";
+const SCENES=[
+ {t:"路演前 · LP 会客室外 90 秒",m:"场景卡 F-03 · 触发词：报价之前，先落地",
+  x:"你要在 14 分钟里讲清 3 年叙事。此刻最贵的不是信息，是声调——焦虑会让语速先于判断失控。90 秒重置目标：把呼吸降到每分钟 6 次以下，让第一句话的音高落回你平时的位置。跟着圆圈：吸气 4 秒（胀），停 2 秒，呼气 6 秒（瘪）。呼气比吸气长，迷走神经才动手。"},
+ {t:"庭审休息室 · 交叉询问前",m:"场景卡 L-05 · 触发词：证人席上慢半拍",
+  x:"交叉询问的杀伤力来自你的即时反应——而反应速度恰恰是皮质醇的陷阱。目标不是放松，是降反应带宽：90 秒里只做一件事，呼气时想象把最后一句反驳话咽回去。慢呼气延长迷走张力，你在证人席上的停顿会从失分项变成权威感。"},
+ {t:"夜班交接 · 抢救室后走廊",m:"场景卡 M-02 · 触发词：换手之前，先换手汗",
+  x:"交接错误多发生在第 14 小时后的第二套注意力系统里。这 90 秒不是休息，是系统切换仪式：跟随呼气延长的节奏，把上一台的肾上腺素排掉，再用最后一口呼气把注意力交给书面清单。握持件在这个场景里是必要的——手上有东西攥，脑子才肯离开刚才的监护仪。"}
+];
+let cur=0;
+const tabs=document.getElementById("tabs"),scene=document.getElementById("scene");
+function renderScene(){
+  const s=SCENES[cur];
+  scene.innerHTML=`<div class="t">${s.t}</div><div class="m">${s.m}</div><p style="margin-top:8px">${s.x}</p>`;
+  document.getElementById("tSceneT").textContent=s.t;
+  document.getElementById("tSceneX").textContent="跟随圆圈呼吸：胀=吸气 4 秒，停 2 秒，瘪=呼气 6 秒。"+s.x;
+}
+tabs.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{
+  tabs.querySelectorAll(".tab").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on");cur=+b.dataset.i;renderScene();
+  if(running)stopTimer();
+});
+renderScene();
+/* 90 秒计时器 */
+let running=false,timer=null,left=90;
+const count=document.getElementById("count"),phase=document.getElementById("phase"),breath=document.getElementById("breath");
+const btnS=document.getElementById("btnStart"),btnR=document.getElementById("btnReset");
+function setPhase(sec){
+  const m=sec%12;
+  if(m<4){phase.textContent="INHALE · 吸 4s";breath.style.transform="scale(1.5)";}
+  else if(m<6){phase.textContent="HOLD · 停 2s";breath.style.transform="scale(1.5)";}
+  else{phase.textContent="EXHALE · 呼 6s";breath.style.transform="scale(0.85)";}
+}
+function stopTimer(){running=false;clearInterval(timer);btnS.disabled=false;btnR.disabled=false;}
+btnS.onclick=()=>{
+  if(running)return;running=true;left=90;btnS.disabled=true;
+  timer=setInterval(()=>{
+    left--;count.textContent=left;setPhase(90-left);
+    if(left<=0){stopTimer();phase.textContent="DONE · 完成";breath.style.transform="scale(1)";
+      count.textContent="90";document.getElementById("tSceneX").textContent="✅ 90 秒完成。现在给自己前后各打一个分（0–10 决策清晰度）：Kit 的核心承诺就是这个差值可归因。";btnS.textContent="再来一次";btnS.disabled=false;}
+  },1000);
+  setPhase(0);
+};
+btnR.onclick=()=>{stopTimer();left=90;count.textContent="90";phase.textContent="READY";breath.style.transform="scale(1)";btnS.textContent="开始 90 秒";btnS.disabled=false;btnR.disabled=true;};
+</script>
+</body>
+</html>

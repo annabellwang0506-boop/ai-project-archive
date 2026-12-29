@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>传播罗盘 · 发布前传播力评分</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F4F5F2; --card:#FFFFFF;
+  --ink:#1C2B3A; --ink-2:#4A5A6A; --ink-3:#8A97A3;
+  --line:#DDE2DE; --signal:#D93A2B; --amber:#D98E2B; --good:#2E7D5B;
+  --dial-bg:#E8EBE6;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+  --serif:'Noto Serif SC',serif;
+  --sans:'Noto Sans SC',-apple-system,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:2px}
+
+/* ---------- 顶栏 ---------- */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 40px;border-bottom:1px solid var(--line);background:var(--card);flex-wrap:wrap;gap:10px}
+.brand{display:flex;align-items:baseline;gap:12px}
+.brand .mark{font-family:var(--serif);font-weight:900;font-size:22px;letter-spacing:.06em}
+.brand .mark em{font-style:normal;color:var(--signal)}
+.top-right{display:flex;align-items:center;gap:10px}
+.chip{font-family:var(--mono);font-size:11px;letter-spacing:.06em;padding:4px 12px;border-radius:99px;border:1px solid var(--line);color:var(--ink-3)}
+.chip.live{border-color:var(--good);color:var(--good)}
+.chip.demo{border-color:var(--amber);color:var(--amber)}
+.btn-settings{padding:6px 16px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink-2);font-size:13px;cursor:pointer;font-family:var(--sans)}
+.btn-settings:hover{border-color:var(--ink-3);color:var(--ink)}
+
+main{max-width:1200px;margin:0 auto;padding:32px 40px 80px}
+.hero{max-width:640px;margin-bottom:30px}
+.hero .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.28em;color:var(--signal);margin-bottom:12px}
+.hero h1{font-family:var(--serif);font-weight:900;font-size:clamp(24px,3.2vw,34px);line-height:1.35;letter-spacing:.02em}
+.hero p{color:var(--ink-2);margin-top:10px;max-width:56ch}
+
+.workspace{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:26px;align-items:start}
+@media (max-width:900px){.topbar,main{padding-left:20px;padding-right:20px}.workspace{grid-template-columns:1fr}}
+
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px}
+.panel + .panel{margin-top:20px}
+.panel-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px}
+.panel-head .step{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--ink-3)}
+.field{margin-bottom:15px}
+.field label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}
+.field .hint{font-weight:400;color:var(--ink-3);font-size:12px;margin-left:8px}
+.platforms{display:flex;gap:8px}
+.platforms button{flex:1;padding:9px 0;border:1px solid var(--line);border-radius:7px;background:var(--card);font-size:13px;color:var(--ink-2);cursor:pointer;transition:all .15s;font-family:var(--sans)}
+.platforms button[aria-pressed="true"]{border-color:var(--ink);color:var(--ink);font-weight:700;background:#FBFBFA}
+#titleInput{width:100%;border:1px solid var(--line);border-radius:7px;padding:10px 12px;font-size:14px;font-family:var(--sans);color:var(--ink)}
+#bodyInput{width:100%;min-height:170px;resize:vertical;border:1px solid var(--line);border-radius:7px;padding:12px;font-size:14px;line-height:1.75;font-family:var(--sans);color:var(--ink)}
+#titleInput:focus,#bodyInput:focus{border-color:var(--ink-2);outline:none}
+.count{font-family:var(--mono);font-size:11px;color:var(--ink-3)}
+.count.over{color:var(--signal)}
+.actions{display:flex;gap:10px;margin-top:4px;flex-wrap:wrap}
+.btn-primary{flex:1.4;padding:13px 0;border:none;border-radius:8px;cursor:pointer;background:var(--ink);color:#fff;font-size:15px;font-weight:700;letter-spacing:.15em;font-family:var(--sans);transition:background .15s;min-width:140px}
+.btn-primary:hover{background:#0F1B28}
+.btn-primary:disabled{background:var(--ink-3);cursor:wait}
+.btn-sec{flex:1;padding:13px 10px;border:1px solid var(--ink);border-radius:8px;cursor:pointer;background:var(--card);color:var(--ink);font-size:13.5px;font-weight:700;font-family:var(--sans)}
+.btn-sec:disabled{border-color:var(--ink-3);color:var(--ink-3);cursor:wait}
+.btn-ghost{padding:13px 16px;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:var(--card);color:var(--ink-2);font-size:13px;font-family:var(--sans)}
+.btn-ghost:hover{border-color:var(--ink-3);color:var(--ink)}
+.demo-note{font-size:12px;color:var(--ink-3);margin-top:13px;line-height:1.8}
+
+/* 结果 */
+.result{display:flex;flex-direction:column;gap:20px}
+.gauge-card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:24px;position:relative;overflow:hidden}
+.gauge-wrap{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center}
+@media (max-width:540px){.gauge-wrap{grid-template-columns:1fr;justify-items:center}}
+.dial{width:210px;height:138px}
+.needle{transform-origin:105px 120px;transition:transform 1.1s cubic-bezier(.2,.8,.25,1)}
+@media (prefers-reduced-motion:reduce){.needle,.bar-fill{transition:none!important}}
+.gauge-meta{padding-left:8px}
+.verdict{font-family:var(--serif);font-weight:600;font-size:18px;line-height:1.45}
+.verdict .v-tag{color:var(--signal)}
+.percentile{font-family:var(--mono);font-size:12px;color:var(--ink-2);margin-top:8px;line-height:1.9}
+.percentile b{color:var(--signal);font-size:15px}
+.mode-badge{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.12em;padding:2px 8px;border-radius:4px;margin-top:8px}
+.mode-badge.real{background:#E7F1EC;color:var(--good)}
+.mode-badge.mock{background:#F9EFDD;color:var(--amber)}
+.gauge-card .gauge-wrap,.gauge-card .scale-note{transition:opacity .3s}
+.gauge-card:not(.scored) .gauge-wrap,.gauge-card:not(.scored) .scale-note{opacity:0}
+.empty-hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--paper);transition:opacity .4s;text-align:center;padding:20px}
+.empty-hint.gone{opacity:0;pointer-events:none}
+.empty-hint p{font-family:var(--serif);font-weight:600;font-size:16px;color:var(--ink-2);max-width:24ch;line-height:1.9}
+.scale-note{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);letter-spacing:.1em;margin-top:8px}
+
+.dims,.advice,.variants{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px}
+.dims h2,.advice h2,.variants h2,.history h2{font-family:var(--serif);font-weight:600;font-size:16px;margin-bottom:16px;letter-spacing:.04em}
+.dims h2 span,.advice h2 span,.variants h2 span,.history h2 span{font-family:var(--mono);font-size:11px;color:var(--ink-3);font-weight:400;margin-left:8px}
+.dim-row{display:grid;grid-template-columns:118px 1fr 44px;gap:12px;align-items:center;margin-bottom:12px}
+.dim-name{font-size:13px;font-weight:700}
+.dim-name small{display:block;font-weight:400;font-size:11px;color:var(--ink-3)}
+.bar{height:8px;background:var(--dial-bg);border-radius:99px;overflow:hidden}
+.bar-fill{height:100%;width:0;border-radius:99px;transition:width .9s cubic-bezier(.2,.8,.25,1)}
+.dim-score{font-family:var(--mono);font-size:14px;font-weight:600;text-align:right}
+.dim-detail{font-size:12.5px;color:var(--ink-2);border-left:2px solid var(--line);padding:2px 0 2px 12px;margin:0 0 12px 130px}
+@media (max-width:520px){.dim-detail{margin-left:108px}}
+
+.advice ul,.variants ul{list-style:none}
+.advice li,.variants li{display:flex;gap:12px;padding:11px 0;border-bottom:1px dashed var(--line);font-size:13.5px;line-height:1.75}
+.advice li:last-child,.variants li:last-child{border-bottom:none}
+.no{font-family:var(--mono);color:var(--signal);font-weight:600;flex:none}
+.before{color:var(--ink-3);text-decoration:line-through;text-decoration-color:rgba(217,58,43,.5)}
+.after{color:var(--good)}
+.v-angle{font-family:var(--mono);font-size:11px;color:var(--ink-3)}
+
+/* delta 横幅 */
+.delta-banner{display:none;background:#E7F1EC;border:1px solid var(--good);border-radius:10px;padding:16px 20px;font-size:13.5px;line-height:1.8}
+.delta-banner.show{display:block}
+.delta-banner .big{font-family:var(--mono);font-weight:600;color:var(--good);font-size:16px}
+.delta-banner ul{list-style:none;margin-top:6px}
+.delta-banner li{font-family:var(--mono);font-size:12px;color:var(--ink-2)}
+
+/* 历史 */
+.history{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px}
+.history-stats{font-family:var(--mono);font-size:12px;color:var(--ink-2);margin-bottom:12px}
+.history ul{list-style:none;max-height:260px;overflow:auto}
+.history li{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.history li:last-child{border-bottom:none}
+.h-score{font-family:var(--mono);font-weight:600;flex:none;width:36px}
+.h-meta{color:var(--ink-2);flex:1;min-width:0}
+.h-meta .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h-meta .m{font-family:var(--mono);font-size:11px;color:var(--ink-3)}
+.h-del{border:none;background:none;color:var(--ink-3);cursor:pointer;font-size:12px;flex:none}
+.h-del:hover{color:var(--signal)}
+.empty-line{font-size:13px;color:var(--ink-3)}
+
+/* 设置弹窗 */
+.modal-mask{position:fixed;inset:0;background:rgba(28,43,58,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal-mask.open{display:flex}
+.modal{background:var(--card);border-radius:12px;max-width:520px;width:100%;padding:28px;max-height:90vh;overflow:auto}
+.modal h3{font-family:var(--serif);font-weight:600;font-size:18px;margin-bottom:4px}
+.modal .sub{font-size:13px;color:var(--ink-2);margin-bottom:18px;line-height:1.8}
+.modal label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}
+.modal input,.modal select{width:100%;border:1px solid var(--line);border-radius:7px;padding:10px 12px;font-size:14px;font-family:var(--sans);color:var(--ink);background:var(--card)}
+.modal input:focus,.modal select:focus{border-color:var(--ink-2);outline:none}
+.modal .row{display:flex;gap:10px;margin-top:20px}
+.modal .test-result{font-size:12.5px;margin-top:10px;line-height:1.8}
+.modal .test-result.ok{color:var(--good)}
+.modal .test-result.err{color:var(--signal)}
+.key-note{font-size:12px;color:var(--ink-3);margin-top:12px;line-height:1.8}
+
+/* toast */
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--ink);color:#fff;padding:11px 22px;border-radius:8px;font-size:13.5px;opacity:0;transition:all .3s;z-index:60;max-width:80vw}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.footer-note{font-family:var(--mono);font-size:11px;color:var(--ink-3);letter-spacing:.06em;margin-top:28px;line-height:1.9}
+.err-inline{background:#FBEFED;border:1px solid var(--signal);border-radius:8px;padding:10px 14px;font-size:12.5px;color:var(--signal);margin-top:10px;line-height:1.7;display:none}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="mark">传播<em>罗盘</em></span>
+    <span class="chip" id="statusChip">未配置模型</span>
+  </div>
+  <div class="top-right">
+    <button class="btn-settings" id="openSettings">模型设置</button>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="eyebrow">PRE-PUBLISH SCORE</div>
+    <h1>内容发出去之前，<br>先知道它能不能被转发。</h1>
+    <p>贴入待发内容，AI 从五个传播学维度评分，指出弱项、给出改法并生成 A/B 标题——在试错成本发生之前。</p>
+  </div>
+
+  <div class="workspace">
+    <!-- 左：输入 + 历史 -->
+    <div>
+      <section class="panel" aria-label="内容输入">
+        <div class="panel-head"><span class="step">01 / 贴入内容</span></div>
+        <div class="field">
+          <label id="lb-platform">发布平台</label>
+          <div class="platforms" role="group" aria-labelledby="lb-platform">
+            <button type="button" data-p="小红书" aria-pressed="true">小红书</button>
+            <button type="button" data-p="抖音" aria-pressed="false">抖音</button>
+            <button type="button" data-p="公众号" aria-pressed="false">公众号</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="titleInput">标题 <span class="hint" id="titleHint">建议 16–20 字</span></label>
+          <input id="titleInput" type="text" placeholder="例：月薪5千如何一年存下3万？我的笨办法" />
+          <span class="count" id="titleCount">0 / 20</span>
+        </div>
+        <div class="field">
+          <label for="bodyInput">正文</label>
+          <textarea id="bodyInput" placeholder="把准备发布的正文完整贴进来…"></textarea>
+        </div>
+        <div class="actions">
+          <button class="btn-primary" id="scoreBtn">开始评分</button>
+          <button class="btn-sec" id="rewriteBtn" disabled>AI 优化改写</button>
+          <button class="btn-ghost" id="sampleBtn">示例</button>
+        </div>
+        <div class="err-inline" id="errBox"></div>
+        <p class="demo-note">* 未配置模型时以「演示模式」运行（内置规则打分）；配置后所有评分与改写由所选大模型实时生成。API Key 仅保存在你的浏览器本地。</p>
+      </section>
+
+      <section class="history" aria-label="评分记录">
+        <h2>评分记录 <span>HISTORY</span> <button class="h-del" id="clearHistory" style="margin-left:auto">清空</button></h2>
+        <div class="history-stats" id="histStats"></div>
+        <ul id="histList"><li class="empty-line">还没有评分记录。</li></ul>
+      </section>
+    </div>
+
+    <!-- 右：结果 -->
+    <section class="result" aria-live="polite">
+      <div class="gauge-card" id="gaugeCard">
+        <div class="gauge-wrap">
+          <svg class="dial" viewBox="0 0 210 138" role="img" aria-label="传播力总分仪表盘">
+            <g id="ticks"></g>
+            <path d="M 23 120 A 82 82 0 0 1 187 120" fill="none" stroke="var(--dial-bg)" stroke-width="13" stroke-linecap="round"/>
+            <path id="arc" d="M 23 120 A 82 82 0 0 1 187 120" fill="none" stroke="var(--signal)" stroke-width="13" stroke-linecap="round" stroke-dasharray="258" stroke-dashoffset="258" style="transition:stroke-dashoffset 1.1s cubic-bezier(.2,.8,.25,1)"/>
+            <line class="needle" id="needle" x1="105" y1="120" x2="105" y2="50" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="105" cy="120" r="5.5" fill="var(--ink)"/>
+            <text x="105" y="100" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="32" font-weight="600" fill="var(--ink)" id="scoreNum">--</text>
+            <text x="105" y="116" text-anchor="middle" font-family="Noto Sans SC,sans-serif" font-size="9.5" fill="var(--ink-3)" letter-spacing="2">传播力总分</text>
+          </svg>
+          <div class="gauge-meta">
+            <div class="verdict" id="verdict">等待内容…</div>
+            <div class="percentile" id="percentile">贴入一篇笔记，模型会在约十秒后告诉你它的大概率表现。</div>
+            <span class="mode-badge mock" id="modeBadge" style="display:none"></span>
+          </div>
+        </div>
+        <div class="empty-hint" id="emptyHint"><p>罗盘还没转起来——<br>贴入内容，或点「示例」。</p></div>
+      </div>
+
+      <div class="delta-banner" id="deltaBanner"></div>
+
+      <div class="dims">
+        <h2>五维拆解 <span>SCORE BY MECHANISM</span></h2>
+        <div id="dimRows"></div>
+      </div>
+
+      <div class="advice">
+        <h2>改稿建议 <span>BEFORE YOU PUBLISH</span></h2>
+        <ul id="adviceList"><li><span class="no">—</span><span>评分后按最弱维度给出具体修改建议。</span></li></ul>
+        <div class="actions" style="margin-top:12px">
+          <button class="btn-ghost" id="exportBtn" disabled>导出评分报告 (.md)</button>
+        </div>
+      </div>
+
+      <div class="variants">
+        <h2>A/B 标题变体 <span>AI GENERATED</span></h2>
+        <ul id="variantList"><li class="empty-line">评分后生成 3 个备选标题及切入角度。</li></ul>
+      </div>
+    </section>
+  </div>
+
+  <p class="footer-note">传播罗盘 v0.2 — 五维模型：议题框架 / 情绪唤起 / 社交货币 / 平台适配 / 信任结构。<br>浏览器直连 OpenAI 兼容 API（DeepSeek / 通义千问 / Kimi / 自定义中转），Key 仅存本地 localStorage。</p>
+</main>
+
+<!-- 设置弹窗 -->
+<div class="modal-mask" id="settingsMask">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="stTitle">
+    <h3 id="stTitle">模型设置</h3>
+    <p class="sub">配置一个 OpenAI 兼容的对话模型。Key 只保存在你当前浏览器的 localStorage，请求由浏览器直接发给你填的地址，不经过任何第三方。</p>
+    <label for="provider">服务商预设</label>
+    <select id="provider">
+      <option value="deepseek">DeepSeek（deepseek-chat）</option>
+      <option value="dashscope">通义千问（qwen-plus，DashScope）</option>
+      <option value="moonshot">Kimi（moonshot-v1-8k）</option>
+      <option value="custom">自定义 / 中转（OpenAI 兼容）</option>
+    </select>
+    <label for="baseUrl">API 地址（Base URL）</label>
+    <input id="baseUrl" type="text" placeholder="https://api.deepseek.com/v1" />
+    <label for="modelName">模型名称</label>
+    <input id="modelName" type="text" placeholder="deepseek-chat" />
+    <label for="apiKey">API Key</label>
+    <input id="apiKey" type="password" placeholder="sk-…" autocomplete="off" />
+    <div class="test-result" id="testResult"></div>
+    <div class="row">
+      <button class="btn-primary" id="testBtn" style="flex:1">测试连接</button>
+      <button class="btn-primary" id="saveBtn" style="flex:1">保存并关闭</button>
+      <button class="btn-ghost" id="cancelBtn">取消</button>
+    </div>
+    <p class="key-note">提示：若浏览器直连被服务商的跨域策略（CORS）拦截，可换用支持跨域的中转地址（自定义预设），或自行部署一层转发。</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+/* ============ 状态 ============ */
+const $ = id => document.getElementById(id);
+const DIM_META = {
+  frame:{name:'议题框架',en:'FRAMING',w:.24}, emo:{name:'情绪唤起',en:'AROUSAL',w:.20},
+  social:{name:'社交货币',en:'CURRENCY',w:.20}, fit:{name:'平台适配',en:'FITNESS',w:.22},
+  trust:{name:'信任结构',en:'CREDIBILITY',w:.14},
+};
+const DIM_DESC = {
+  frame:'选题是否触发「与我有关」的框架', emo:'高唤起情绪 vs 平铺直叙的配比',
+  social:'转发它，读者获得什么身份标签', fit:'标题长度 / 结构 / 标签 / 平台习惯',
+  trust:'亲历证据与可信度线索的密度'
+};
+const PLATFORM_MECH = {
+  '小红书':'小红书：重收藏率与封面文字，ESC 逻辑（点击-互动-收藏），话题标签重要，笔记 200-600 字最佳',
+  '抖音':'抖音：重完播率与前 3 秒钩子，评论区互动引导重要，标题口语化',
+  '公众号':'公众号：重标题打开率与转发（在看），正文可长，逻辑结构完整'
+};
+let cfg = JSON.parse(localStorage.getItem('cblp_cfg') || 'null');
+let platform = '小红书';
+let lastScore = null;   // {input:{platform,title,body}, result}
+let lastBefore = null;  // 改写前的总分（用于 delta）
+
+/* ============ 设置 ============ */
+const PRESETS = {
+  deepseek:{base:'https://api.deepseek.com/v1',model:'deepseek-chat'},
+  dashscope:{base:'https://dashscope.aliyuncs.com/compatible-mode/v1',model:'qwen-plus'},
+  moonshot:{base:'https://api.moonshot.cn/v1',model:'moonshot-v1-8k'},
+  custom:{base:'',model:''}
+};
+$('provider').addEventListener('change', () => {
+  const p = PRESETS[$('provider').value];
+  $('baseUrl').value = p.base; $('modelName').value = p.model;
+});
+function refreshChip(){
+  const chip = $('statusChip');
+  if (cfg && cfg.apiKey){
+    chip.textContent = '已连接 · ' + cfg.model;
+    chip.className = 'chip live';
+  } else {
+    chip.textContent = '演示模式（未配置模型）';
+    chip.className = 'chip demo';
+  }
+}
+function openSettings(){
+  if (cfg){ $('provider').value=cfg.provider||'custom'; $('baseUrl').value=cfg.baseUrl||'';
+    $('modelName').value=cfg.model||''; $('apiKey').value=cfg.apiKey||''; }
+  else { $('provider').value='deepseek'; const p=PRESETS.deepseek; $('baseUrl').value=p.base; $('modelName').value=p.model; }
+  $('testResult').textContent=''; $('settingsMask').classList.add('open');
+}
+$('openSettings').onclick = openSettings;
+$('cancelBtn').onclick = () => $('settingsMask').classList.remove('open');
+$('settingsMask').addEventListener('click', e => { if (e.target===$('settingsMask')) $('settingsMask').classList.remove('open'); });
+$('saveBtn').onclick = () => {
+  cfg = { provider:$('provider').value, baseUrl:$('baseUrl').value.trim().replace(/\/+$/,''),
+          model:$('modelName').value.trim(), apiKey:$('apiKey').value.trim() };
+  if (!cfg.baseUrl || !cfg.model){ toast('请填写 API 地址和模型名称'); return; }
+  localStorage.setItem('cblp_cfg', JSON.stringify(cfg));
+  refreshChip(); $('settingsMask').classList.remove('open'); toast('模型设置已保存（仅存本机浏览器）');
+};
+$('testBtn').onclick = async () => {
+  const r = $('testResult'); r.className='test-result'; r.textContent='测试中…';
+  try {
+    const res = await chatCall([{role:'user',content:'回复：OK'}], 10);
+    r.className='test-result ok'; r.textContent = '✓ 连接成功：' + (res||'') .slice(0,60);
+  } catch(e){ r.className='test-result err'; r.textContent = '✗ ' + e.message; }
+};
+
+/* ============ LLM 调用（OpenAI 兼容） ============ */
+async function chatCall(messages, timeoutSec=60, jsonMode=true){
+  if (!cfg || !cfg.apiKey) throw new Error('未配置模型');
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), timeoutSec*1000);
+  try {
+    const res = await fetch(cfg.baseUrl + '/chat/completions', {
+      method:'POST', signal:ctrl.signal,
+      headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + cfg.apiKey },
+      body: JSON.stringify({ model:cfg.model, messages, temperature:0.3,
+        ...(jsonMode ? {response_format:{type:'json_object'}} : {}) })
+    });
+    if (!res.ok){
+      const txt = await res.text().catch(()=> '');
+      if (res.status===401) throw new Error('Key 无效或已过期（401）');
+      if (res.status===402) throw new Error('账户余额不足（402）');
+      if (res.status===429) throw new Error('请求过于频繁或配额用尽（429）');
+      throw new Error('API 返回 ' + res.status + '：' + txt.slice(0,120));
+    }
+    const data = await res.json();
+    return data.choices[0].message.content;
+  } catch(e){
+    if (e.name==='AbortError') throw new Error('请求超时（' + timeoutSec + 's）');
+    if (e instanceof TypeError) throw new Error('浏览器直连失败：该地址可能不允许跨域（CORS），请换用支持跨域的服务商或中转地址');
+    throw e;
+  }
+}
+function parseJSON(text){
+  try { return JSON.parse(text); }
+  catch(e){
+    const m = text.match(/\{[\s\S]*\}/);
+    if (m) return JSON.parse(m[0]);
+    throw new Error('模型未返回有效 JSON');
+  }
+}
+
+/* ============ 评分 prompt ============ */
+function scorePrompt(platform,title,body){
+  return [
+    {role:'system', content:
+`你是资深传播学顾问，为社交媒体内容做发布前评估。评分必须严格、可解释，不做老好人。
+评估五维（各 0-100）：frame 议题框架（是否触发目标人群"与我有关"）、emo 情绪唤起（高唤起情绪 vs 平淡）、social 社交货币（转发/收藏的动机）、fit 平台适配（标题长度/结构/标签/平台机制）、trust 信任结构（亲历证据与可信度线索）。
+当前平台机制：${PLATFORM_MECH[platform]||''}
+只输出 JSON，不要任何其他文字，结构：
+{"total":0-100加权可略高于均分,"verdict":"可以发|改两处再发|建议重写|换选题","verdict_reason":"30字内","percentile":0-100的同类内容超过百分比,"dims":{"frame":{"score":0,"rationale":"40字内"},"emo":{},"social":{},"fit":{},"trust":{}},"suggestions":[{"dim":"frame|emo|social|fit|trust","head":"问题概括","before":"原文引用片段","after":"改后示例"}],"title_variants":[{"title":"变体标题","angle":"切入角度"}]}
+suggestions 给 2-4 条，按影响排序，来自最弱维度；title_variants 给 3 个不同角度的备选标题。`},
+    {role:'user', content:`平台：${platform}\n标题：${title||'（无）'}\n正文：\n${body}`}
+  ];
+}
+
+/* ============ 改写 prompt ============ */
+function rewritePrompt(platform,title,body,weakDims,suggestions){
+  return [
+    {role:'system', content:
+`你是资深内容编辑。按给定的弱项维度和修改建议，重写这篇内容：保持原意和作者口吻，只针对问题做手术式修改，不要扩写成软文。
+平台：${platform}。机制：${PLATFORM_MECH[platform]||''}
+只输出 JSON：{"title":"新标题","body":"新正文","changes":["改了什么，为什么"]}`},
+    {role:'user', content:`弱项：${weakDims.join('、')}\n建议：\n${suggestions.map(s=>'- '+s.head+'：'+(s.before||'')+' → '+(s.after||'')).join('\n')}\n\n原标题：${title}\n原正文：\n${body}`}
+  ];
+}
+
+/* ============ 演示模式（无 Key 时的启发式评分） ============ */
+function clampV(v){ return Math.max(8, Math.min(97, Math.round(v))); }
+function heuristicScore(title, body){
+  const text = title + '\n' + body, tLen=[...title].length, bLen=[...body].length;
+  const cnt = re => (text.match(re)||[]).length;
+  let frame = 34 + cnt(/(打工人|宝妈|学生党|新手|租房|上班族|大学生|月薪|普通人)/g)*11 + cnt(/(存不下|太贵|焦虑|踩坑|避雷|省钱|累|后悔|内耗)/g)*8 + cnt(/[你妳]/g)*6;
+  if (/[?？]/.test(title)) frame += 8;
+  let emo = 30 + cnt(/(绝了|救命|疯狂|后悔死|千万别|居然|竟然|哭死|离谱|狠狠)/g)*9 + Math.min(cnt(/[!!！!]/g),5)*4;
+  let social = 26 + cnt(/(码住|收藏|转发|转给|@|必备|清单|攻略|指南)/g)*10 + Math.min((text.match(/^\s*\d+[.、]/gm)||[]).length,5)*9;
+  let fit = 40 + ((platform==='公众号'? tLen>=10&&tLen<=30 : tLen>=12&&tLen<=20)?24:0) + (bLen>=150&&bLen<=700?18:(bLen<150?2:8)) + (/#\S+/.test(body)?8:0);
+  if (tLen>24) fit -= 10;
+  let trust = 30 + cnt(/(亲测|实测|坚持|\d+个月|我自己|记录)/g)*12 + Math.min(cnt(/\d+(\.\d+)?/g),6)*4 - cnt(/(最好|第一|绝对|100%|全网最)/g)*15;
+  const s = {frame:clampV(frame),emo:clampV(emo),social:clampV(social),fit:clampV(fit),trust:clampV(trust)};
+  const total = clampV(s.frame*.24+s.emo*.2+s.social*.2+s.fit*.22+s.trust*.14+6);
+  const weak = Object.keys(s).sort((a,b)=>s[a]-s[b]).slice(0,2);
+  const ADV = {
+    frame:['加入身份锚点或点破痛点','让目标读者1秒对号入座，例如标题点明「月薪5千的打工人」这类具体身份。'],
+    emo:['制造一个情绪峰值','在开头或转折处加入真实情绪节点：「坚持了14个月」→「坚持了14个月，中途差点放弃3次」。'],
+    social:['给收藏和转发一个理由','把方法整理成编号清单，结尾加「先收藏，发工资照着做」。'],
+    fit:['对齐平台信息流习惯','拆成4段以上短段落；该平台对标题长度和话题标签敏感。'],
+    trust:['补一个亲历细节','时间跨度、具体金额、失败次数——只有当事人才知道的数字最可信。'],
+  };
+  return {
+    total, verdict: verdictOf(total)[0], verdict_reason: '演示模式：基于关键词规则的估计值',
+    percentile: Math.max(2, Math.min(96, Math.round((total-30)*1.35))),
+    dims: Object.fromEntries(Object.keys(s).map(k=>[k,{score:s[k],rationale:DIM_DESC[k]}])),
+    suggestions: weak.map(k=>({dim:k, head:ADV[k][0], before:'', after:ADV[k][1]})),
+    title_variants: []
+  };
+}
+function verdictOf(t){
+  return t>=75?['可以发']:t>=55?['改两处再发']:t>=35?['建议重写']:['换选题'];
+}
+
+/* ============ 渲染 ============ */
+const barColor = v => v>=70?'var(--good)':v>=45?'var(--amber)':'var(--signal)';
+Object.keys(DIM_META).forEach(k => {
+  const row = document.createElement('div');
+  row.className='dim-row';
+  row.innerHTML = `<div class="dim-name">${DIM_META[k].name}<small>${DIM_META[k].en}</small></div><div class="bar"><div class="bar-fill" id="bar-${k}"></div></div><div class="dim-score" id="score-${k}">--</div>`;
+  $('dimRows').appendChild(row);
+  const det = document.createElement('p');
+  det.className='dim-detail'; det.id='det-'+k; det.textContent=DIM_DESC[k];
+  $('dimRows').appendChild(det);
+});
+(function ticks(){
+  const g=$('ticks');
+  for(let i=0;i<=10;i++){
+    const a=Math.PI*(1-i/10), cx=105, cy=120, r1=92, r2=i%5===0?100:97;
+    const l=document.createElementNS('http://www.w3.org/2000/svg','line');
+    l.setAttribute('x1',cx+r1*Math.cos(a)); l.setAttribute('y1',cy-r1*Math.sin(a));
+    l.setAttribute('x2',cx+r2*Math.cos(a)); l.setAttribute('y2',cy-r2*Math.sin(a));
+    l.setAttribute('stroke', i%5===0?'#8A97A3':'#DDE2DE'); l.setAttribute('stroke-width', i%5===0?2:1);
+    g.appendChild(l);
+  }
+})();
+function renderResult(r, input, isMock){
+  $('gaugeCard').classList.add('scored');
+  $('emptyHint').classList.add('gone');
+  const total = Math.round(r.total);
+  $('needle').style.transform = `rotate(${-90 + total/100*180}deg)`;
+  $('arc').style.strokeDashoffset = 258*(1-total/100);
+  $('scoreNum').textContent = total;
+  $('arc').style.stroke = barColor(total);
+  $('verdict').innerHTML = `<span class="v-tag">「${r.verdict}」</span> ${r.verdict_reason||''}`;
+  $('percentile').innerHTML = `预计互动表现超过同类内容 <b>${r.percentile}%</b>（${input.platform}）`;
+  const badge = $('modeBadge');
+  badge.style.display='inline-block';
+  badge.textContent = isMock ? '演示模式 · 规则估计' : 'AI 评分 · ' + cfg.model;
+  badge.className = 'mode-badge ' + (isMock?'mock':'real');
+  Object.keys(DIM_META).forEach(k => {
+    const d = (r.dims&&r.dims[k]) || {score:0,rationale:DIM_DESC[k]};
+    const v = Math.max(0,Math.min(100,Math.round(d.score)));
+    $('bar-'+k).style.width = v+'%'; $('bar-'+k).style.background = barColor(v);
+    $('score-'+k).textContent = v; $('score-'+k).style.color = barColor(v);
+    $('det-'+k).textContent = d.rationale || DIM_DESC[k];
+  });
+  const list = $('adviceList'); list.innerHTML='';
+  (r.suggestions||[]).slice(0,4).forEach((s,i)=>{
+    const li=document.createElement('li');
+    li.innerHTML = `<span class="no">0${i+1}</span><span><strong>${s.head}</strong> · ${(DIM_META[s.dim]||{}).name||''}维度<br>${s.before?`<span class="before">${esc(s.before)}</span> → `:''}<span class="after">${esc(s.after||'')}</span></span>`;
+    list.appendChild(li);
+  });
+  const vl = $('variantList'); vl.innerHTML='';
+  (r.title_variants||[]).slice(0,3).forEach(v=>{
+    const li=document.createElement('li');
+    li.innerHTML = `<span class="no">A</span><span>「${esc(v.title)}」<br><span class="v-angle">角度：${esc(v.angle||'')}</span></span>`;
+    vl.appendChild(li);
+  });
+  if (!(r.title_variants||[]).length) vl.innerHTML = '<li class="empty-line">演示模式不生成变体——配置模型后可用。</li>';
+  $('exportBtn').disabled = false;
+  lastScore = {input, result:r, isMock, at: Date.now()};
+}
+function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2600); }
+function showErr(msg){ const b=$('errBox'); b.style.display='block'; b.textContent=msg; }
+function clearErr(){ $('errBox').style.display='none'; }
+
+/* ============ 评分主流程 ============ */
+$('scoreBtn').onclick = async () => {
+  clearErr();
+  const title = $('titleInput').value.trim(), body = $('bodyInput').value.trim();
+  if (!title && !body){ toast('请先贴入标题或正文'); return; }
+  const btn = $('scoreBtn'); btn.disabled=true; btn.textContent='评分中…';
+  try {
+    const isReal = cfg && cfg.apiKey;
+    let r, isMock=false;
+    if (isReal){
+      const raw = await chatCall(scorePrompt(platform,title,body), 60);
+      r = parseJSON(raw);
+    } else { r = heuristicScore(title,body); isMock=true; }
+    lastBefore = null;
+    renderResult(r, {platform,title,body}, isMock);
+    pushHistory(total0(r), title, platform, isMock);
+  } catch(e){ showErr('评分失败：' + e.message); }
+  btn.disabled=false; btn.textContent=lastScore?'重新评分':'开始评分';
+};
+function total0(r){ return Math.round(r.total); }
+
+/* ============ AI 优化改写 → 自动复评 ============ */
+$('rewriteBtn').onclick = async () => {
+  clearErr();
+  if (!lastScore){ toast('请先评分'); return; }
+  if (!cfg || !cfg.apiKey){ toast('AI 改写需要先在「模型设置」配置模型'); openSettings(); return; }
+  const btn=$('rewriteBtn'); btn.disabled=true; btn.textContent='改写中…';
+  try {
+    const dims = lastScore.result.dims||{};
+    const weak = Object.keys(dims).sort((a,b)=>(dims[a].score||0)-(dims[b].score||0)).slice(0,2).map(k=>DIM_META[k].name);
+    const raw = await chatCall(rewritePrompt(lastScore.input.platform, lastScore.input.title, lastScore.input.body, weak, lastScore.result.suggestions||[]), 60);
+    const rw = parseJSON(raw);
+    lastBefore = Math.round(lastScore.result.total);
+    $('titleInput').value = rw.title || lastScore.input.title;
+    $('bodyInput').value = rw.body || lastScore.input.body;
+    $('titleInput').dispatchEvent(new Event('input'));
+    toast('改写完成，正在复评…');
+    const raw2 = await chatCall(scorePrompt(platform, rw.title, rw.body), 60);
+    const r2 = parseJSON(raw2);
+    renderResult(r2, {platform, title:rw.title, body:rw.body}, false);
+    pushHistory(Math.round(r2.total), rw.title, platform, false);
+    const after = Math.round(r2.total), d = after - lastBefore;
+    const b=$('deltaBanner');
+    const dd = Object.keys(DIM_META).map(k=>{
+      const nv=(r2.dims&&r2.dims[k])?Math.round(r2.dims[k].score):null;
+      const ov=(lastScore.result.dims&&lastScore.result.dims[k])?Math.round(lastScore.result.dims[k].score):null;
+      if(nv==null||ov==null) return '';
+      const diff=nv-ov;
+      return `<li>${DIM_META[k].name}：${ov} → ${nv}（${diff>=0?'+':''}${diff}）</li>`;
+    }).join('');
+    b.innerHTML = `<span class="big">${d>=0?'+':''}${d}</span> 分（${lastBefore} → ${after}）· 已按弱项完成手术式改写并复评${rw.changes&&rw.changes.length?'<ul>'+rw.changes.map(c=>'<li>'+esc(c)+'</li>').join('')+'</ul>':''}${dd?'<ul>'+dd+'</ul>':''}`;
+    b.classList.add('show');
+    b.scrollIntoView({behavior:'smooth', block:'nearest'});
+  } catch(e){ showErr('改写失败：' + e.message); }
+  btn.disabled=false; btn.textContent='AI 优化改写';
+};
+
+/* ============ 历史 ============ */
+function getHist(){ return JSON.parse(localStorage.getItem('cblp_hist')||'[]'); }
+function pushHistory(score, title, platform, isMock){
+  const h = getHist();
+  h.unshift({score, title:(title||'（无标题）').slice(0,40), platform, isMock, at:Date.now()});
+  localStorage.setItem('cblp_hist', JSON.stringify(h.slice(0,30)));
+  renderHistory();
+}
+function renderHistory(){
+  const h = getHist(), ul=$('histList');
+  if (!h.length){ ul.innerHTML='<li class="empty-line">还没有评分记录。</li>'; $('histStats').textContent=''; return; }
+  const avg = Math.round(h.reduce((a,x)=>a+x.score,0)/h.length);
+  const mx = Math.max(...h.map(x=>x.score));
+  $('histStats').textContent = `已评 ${h.length} 篇 · 平均 ${avg} 分 · 最高 ${mx} 分`;
+  ul.innerHTML='';
+  h.slice(0,15).forEach(x=>{
+    const li=document.createElement('li');
+    const d=new Date(x.at), t=`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    li.innerHTML = `<span class="h-score" style="color:${barColor(x.score)}">${x.score}</span><span class="h-meta"><span class="t">${esc(x.title)}</span><span class="m">${x.platform}${x.isMock?' · 演示':''} · ${t}</span></span>`;
+    const del=document.createElement('button'); del.className='h-del'; del.textContent='删除';
+    del.onclick=()=>{ const hh=getHist().filter(y=>y.at!==x.at||y.title!==x.title); localStorage.setItem('cblp_hist',JSON.stringify(hh)); renderHistory(); };
+    li.appendChild(del);
+    ul.appendChild(li);
+  });
+}
+$('clearHistory').onclick = () => { localStorage.removeItem('cblp_hist'); renderHistory(); toast('已清空评分记录'); };
+
+/* ============ 导出报告 ============ */
+$('exportBtn').onclick = () => {
+  if (!lastScore){ toast('还没有评分结果'); return; }
+  const {input,result:r} = lastScore;
+  const md = [
+    `# 传播罗盘 · 评分报告`,
+    ``,
+    `- 平台：${input.platform}`,
+    `- 时间：${new Date().toLocaleString('zh-CN')}`,
+    `- 标题：${input.title||'（无）'}`,
+    ``,
+    `## 总分：${Math.round(r.total)} — ${r.verdict}`,
+    `${r.verdict_reason||''}（预计超过同类内容 ${r.percentile}%）`,
+    ``,
+    `## 五维拆解`,
+    ...Object.keys(DIM_META).map(k=>{
+      const d=(r.dims||{})[k]||{};
+      return `- **${DIM_META[k].name}**：${d.score!=null?Math.round(d.score):'-'} — ${d.rationale||''}`;
+    }),
+    ``,
+    `## 改稿建议`,
+    ...(r.suggestions||[]).map((s,i)=>`${i+1}. **${s.head}**（${(DIM_META[s.dim]||{}).name||''}）：${s.before?'「'+s.before+'」→ ':''}${s.after||''}`),
+    ``,
+    ...(r.title_variants&&r.title_variants.length?['## A/B 标题变体',...r.title_variants.map(v=>`- ${v.title}（${v.angle||''}）`)]:[]),
+    ``,
+    `---`,
+    `原正文：`, ``, input.body||'（无）'
+  ].join('\n');
+  const blob = new Blob([md], {type:'text/markdown;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '传播罗盘-评分报告.md';
+  a.click(); URL.revokeObjectURL(a.href);
+  toast('报告已导出');
+};
+
+/* ============ 其余交互 ============ */
+const platBtns = document.querySelectorAll('.platforms button');
+platBtns.forEach(b => b.addEventListener('click', () => {
+  platBtns.forEach(x => x.setAttribute('aria-pressed', x===b?'true':'false'));
+  platform = b.dataset.p;
+  $('titleHint').textContent = platform==='抖音'?'建议 15–25 字':platform==='公众号'?'建议 ≤30 字':'建议 16–20 字';
+}));
+const titleInput=$('titleInput'), titleCount=$('titleCount');
+titleInput.addEventListener('input', () => {
+  const n=[...titleInput.value].length;
+  titleCount.textContent = n+' / 20';
+  titleCount.classList.toggle('over', n>20);
+});
+$('sampleBtn').onclick = () => {
+  titleInput.value = '月薪5千如何一年存下3万？我的笨办法';
+  titleInput.dispatchEvent(new Event('input'));
+  $('bodyInput').value = '亲测有效，坚持了14个月，账户多了3万2。\n\n很多人觉得存钱难，其实不是赚太少，是花钱的方式没人给你捋过。我踩过的坑你直接避开：\n\n1. 先存后花：发工资当天自动转走30%，剩下的才是能花的\n2. 记账只记一周：不用记一年，摸清大头就停\n3. 外卖别戒，换成自己带饭3天：一个月大概省400\n\n我不是理财高手，就是个普通打工人。这3万块后面拿来交了房租押金+应急，心里踏实多了。\n\n你不需要存很多，先存下第一个5000，感觉就完全不一样了。\n\n#存钱 #攒钱攻略 #打工人理财 #工资规划';
+  toast('示例已填入，点「开始评分」');
+};
+refreshChip(); renderHistory();
+</script>
+</body>
+</html>

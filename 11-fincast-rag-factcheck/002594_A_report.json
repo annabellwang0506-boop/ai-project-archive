@@ -1,0 +1,143 @@
+{
+  "mode": "A",
+  "model": "session-llm@ (初步模拟)",
+  "n_numeric_claims": 15,
+  "n_candidates": 1,
+  "hallucination_rate_raw": 0.0667,
+  "candidates": [
+    {
+      "value_raw": "542",
+      "value": 542.0,
+      "value_cmp": 542.0,
+      "source_tag": null,
+      "context": "2608.18亿元。上半年公司研发投入达542亿元，持续加码智能化。",
+      "verdict": "CANDIDATE_HALLUCINATION"
+    }
+  ],
+  "claims": [
+    {
+      "value_raw": "3448.15",
+      "value": 3448.15,
+      "value_cmp": 3448.15,
+      "source_tag": null,
+      "context": "26年半年度报告。上半年公司实现营业收入3448.15亿元，同比下降7.13%；归属于上市公司股东的净利",
+      "verdict": "ok"
+    },
+    {
+      "value_raw": "7.13",
+      "value": 7.13,
+      "value_cmp": 7.13,
+      "source_tag": null,
+      "context": "实现营业收入3448.15亿元，同比下降7.13%；归属于上市公司股东的净利润123.25亿元，同",
+      "verdict": "ok"
+    },
+    {
+      "value_raw": "123.25",
+      "value": 123.25,
+      "value_cmp": 123.25,
+      "source_tag": null,
+      "context": "降7.13%；归属于上市公司股东的净利润123.25亿元，同比下降20.54%；扣非净利润123.73",
+      "verdict": "ok"
+    },
+    {
+      "value_raw": "20.54",
+      "value": 20.54,
+      "value_cmp": 20.54,
+      "source_tag": null,
+      "context": "司股东的净利润123.25亿元，同比下降20.54%；扣非净利润123.73亿元。经营活动产生的现金",
+      "verdict": "ok"
+    },
+    {
+      "value_raw": "123.73",
+      "value": 123.73,
+      "value_cmp": 123.73,
+      "source_tag": null,
+      "context": "5亿元，同比下降20.54%；扣非净利润123.73亿元。经营活动产生的现金流量净额373.35亿元，",
+      "verdict": "ok"
+    },
+    {
+      "value_raw": "373.35",
+      "value": 373.35,
+      "value_cmp": 373.35,
+      "source_tag": null,
+      "context": "3.73亿元。经营活动产生的现金流量净额373.35亿元，同比增长17.28%。基本每股收益1.35元",
+      "verdict": "ok"
+    },
+    {
+      "value_raw": "17.28",
+      "value": 17.28,
+      "value_cmp": 17.28,
+      "source_tag": null,
+      "context": "的现金流量净额373.35亿元，同比增长17.28%。基本每股收益1.35元，同比下降21.05%。",
+      "verdict": "ok"
+    },
+    {
+      "value_raw": "1.35",
+      "value": 1.35,
+      "value_cmp": 1.35,
+      "source_tag": null,
+      "context": "亿元，同比增长17.28%。基本每股收益1.35元，同比下降21.05%。报告期加权平均净资产收益",
+      "verdict": "ok"
+    },
+    {
+      "value_raw": "21.05",
+      "value": 21.05,
+      "value_cmp": 21.05,
+      "source_tag": null,
+      "context": "28%。基本每股收益1.35元，同比下降21.05%。报告期加权平均净资产收益率4.86%，较上年同",
+      "verdict": "ok"
+    },
+    {
+      "value_raw": "4.86",
+      "value": 4.86,
+      "value_cmp": 4.86,
+      "source_tag": null,
+      "context": "21.05%。报告期加权平均净资产收益率4.86%，较上年同期下降2.57个百分点。期末总资产94",
+      "verdict": "ok"
+    },
+    {
+      "value_raw": "2.57",
+      "value": 2.57,
+      "value_cmp": 2.57,
+      "source_tag": null,
+      "context": "均净资产收益率4.86%，较上年同期下降2.57个百分点。期末总资产9412.78亿元，较上年度末",
+      "verdict": "ok"
+    },
+    {
+      "value_raw": "9412.78",
+      "value": 9412.78,
+      "value_cmp": 9412.78,
+      "source_tag": null,
+      "context": "上年同期下降2.57个百分点。期末总资产9412.78亿元，较上年度末增长6.51%；归母净资产2608",
+      "verdict": "ok"
+    },
+    {
+      "value_raw": "6.51",
+      "value": 6.51,
+      "value_cmp": 6.51,
+      "source_tag": null,
+      "context": "总资产9412.78亿元，较上年度末增长6.51%；归母净资产2608.18亿元。上半年公司研发投",
+      "verdict": "ok"
+    },
+    {
+      "value_raw": "2608.18",
+      "value": 2608.18,
+      "value_cmp": 2608.18,
+      "source_tag": null,
+      "context": "元，较上年度末增长6.51%；归母净资产2608.18亿元。上半年公司研发投入达542亿元，持续加码智能",
+      "verdict": "ok"
+    },
+    {
+      "value_raw": "542",
+      "value": 542.0,
+      "value_cmp": 542.0,
+      "source_tag": null,
+      "context": "2608.18亿元。上半年公司研发投入达542亿元，持续加码智能化。",
+      "verdict": "CANDIDATE_HALLUCINATION"
+    }
+  ],
+  "note": "候选口径：需人工剔除口径差异与合理四舍五入后重算最终幻觉率",
+  "coverage": 1.0,
+  "hit": 6,
+  "n_points": 6
+}

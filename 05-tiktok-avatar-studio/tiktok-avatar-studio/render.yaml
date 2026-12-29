@@ -1,0 +1,25 @@
+# Render Blueprint —— 绑定 GitHub 仓库后，在 render.com 直接 Import 即可
+# 平台会给你一个永久域名 https://<name>.onrender.com，浏览器打开即用
+services:
+  - type: web
+    name: tiktok-avatar-studio
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: PROVIDER
+        value: fal
+      - key: DATA_DIR
+        value: /data
+      - key: FAL_API_KEY
+        value: ""              # 留空：不要求导入时填写；部署后在 Environment 里填真实 key（可选，真实出片才需要 FA L key）
+      - key: HEYGEN_VOICE_ID
+        value: V7qG2k3p1s5x9jU0zM6e
+    # 注意：Render 免费档（free）不支持持久磁盘（disk）。
+    # 免费档数据存于实例临时文件系统，重启/重新部署后会丢失。
+    # 需要数据持久化（照片/成片/队列）请将 plan 升级到付费档（如 0.5c-512mb），
+    # 然后取消下方注释启用磁盘卷：
+    # disk:
+    #   name: studio-data
+    #   mountPath: /data
+    #   sizeGB: 1
