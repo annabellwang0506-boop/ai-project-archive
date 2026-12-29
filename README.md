@@ -1,3 +1,5 @@
+#🇨🇳 中文 · [🇬🇧 English](#english)
+
 # 📦 AI 工作档案库 · Project Archive
 
 > 这里没有"关于 AI 的思考笔记"，只有 **15 个能跑、能测、能展示的工具**。
@@ -28,3 +30,39 @@
 
 ---
 *用 AI Agent 把传播学和金融背景，变成能跑的工具。*
+
+
+---
+
+<a id="english"></a>
+
+# 📦 AI Project Archive
+
+> No "thoughts on AI" here — just **15 tools that run, get measured, and can be demoed**.
+
+I'm an indie developer with a communications × finance background. My working method: **real need → working demo → data validation → product**. Each directory = one complete project: runnable code + a six-section README (positioning / background / deliverables / how to run / status). Single-file demos open with a double-click; Python projects reproduce per their README.
+
+## ✨ Start here
+
+| Project | One-liner | How to view |
+|---|---|---|
+| 🚢 [OCEANPOST](https://github.com/annabellwang0506-boop/oceanpost) | Existing content → agent rewrite → one-click distribution to 10 platforms (real browser publishing to Bluesky/Mastodon) | Live demo, opens in browser |
+| 📈 [07 · Media-Sentiment Factor](07-media-sentiment-factor/) | Alpha factor from media sentiment + diffusion speed, measured RankIC on A-share samples | Backtest data and report included |
+| 🔍 [11 · Earnings Fact-Check RAG](11-fincast-rag-factcheck/) | Automated earnings-news generation with sentence-level fact verification | Research paper included |
+| 🎭 [05 · Digital-Human Pipeline](05-tiktok-avatar-studio/) | Full-stack digital-human video service (fal.ai / LivePortrait · Docker · frontend + queue) | Deployable and runnable |
+| 🏠 [13 · Crisis Sandbox](13-crisis-sandtable/) | Crisis decision simulation: "which room do you save first" | Opens in browser |
+
+## 🗂 All 15 projects
+
+**[Full index with tech stacks → PROJECTS.md](PROJECTS.md)**
+
+| Area | Projects |
+|---|---|
+| Content distribution | OCEANPOST · Chinabox BYOK tool site · Apify paid crawler Actor |
+| Computational comms × finance | Media-sentiment alpha factor · earnings fact-check RAG · SPY moving-average backtest (LEAN + pandas dual engine) · quant starter pack |
+| Digital-human pipeline | TikTok Avatar Studio full-stack service · batch talking-head workshop |
+| Decision tools | Crisis sandbox · Comms Compass (scale × LLM, 3 layers) · AI startup decision compass · comms experiments and recommender audit |
+| AI training | News-writing QLoRA fine-tuning pipeline (reproducible on a free Colab T4) |
+
+---
+*Turning a communications and finance background into tools that run, with AI agents.*
